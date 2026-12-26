@@ -173,12 +173,17 @@ export function startAudio() {
   }
   // Capture, so that sound is ready before the game reacts to the same press.
   window.addEventListener('pointerdown', wake, true)
+  // On a touch screen, sound may only start once the finger lifts.
+  window.addEventListener('pointerup', wake, true)
+  window.addEventListener('touchend', wake, true)
   window.addEventListener('keydown', wake, true)
   document.addEventListener('visibilitychange', onVisibility)
   return () => {
     clearInterval(timer)
     unsubscribe()
     window.removeEventListener('pointerdown', wake, true)
+    window.removeEventListener('pointerup', wake, true)
+    window.removeEventListener('touchend', wake, true)
     window.removeEventListener('keydown', wake, true)
     document.removeEventListener('visibilitychange', onVisibility)
     void context?.close()

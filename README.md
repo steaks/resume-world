@@ -19,7 +19,8 @@ In a hurry? The game has a "Just show me the resume" button.
 | N                 | Sound on or off                |
 | Esc               | Close                          |
 
-It is made for desktop: there are no touch controls.
+On a phone or tablet, there is a thumbstick on the left to walk, or to run by pushing it further, and a button on the
+right to attack. Everything else is a tap.
 
 ## Running it
 

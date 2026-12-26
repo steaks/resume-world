@@ -89,6 +89,13 @@ function getTerrain() {
 export function IslandMap({ full = false }: { full?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
+  // On a small screen the full map is wider than its frame. Start with the player in the middle.
+  useEffect(() => {
+    const map = canvas.current!.parentElement!
+    const frame = map.parentElement!
+    if (full) frame.scrollLeft = ((playerPosition.x - west) / (east - west)) * map.offsetWidth - frame.clientWidth / 2
+  }, [full])
+
   useEffect(() => {
     const el = canvas.current!
     const ctx = el.getContext('2d')!

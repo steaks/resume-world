@@ -1,5 +1,5 @@
 import { Fragment, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, Vector3, type DirectionalLight, type Fog } from 'three'
 import { islands, type Island } from '../data/islands'
 import { landmarks } from '../data/landmarks'
@@ -13,7 +13,7 @@ import { Thumbnails } from './Thumbnails'
 import { Player } from './Player'
 import { Puddles } from './Spills'
 import { Box, Post } from './shapes'
-import { Sign } from './Sign'
+import { Sign, useFittedWidth } from './Sign'
 import { IslandName, IslandPicker, Lift } from './Title'
 import { boards, groundHeight, inland, nearestIsland, npcPositions, playerPosition, signposts } from './world'
 import { toon } from './toon'
@@ -28,7 +28,7 @@ export function Scene() {
       shadows="percentage"
       dpr={[1, 2]}
       flat
-      camera={{ fov: 38, near: 0.5, far: 700, position: [0, 129, 105] }}
+      camera={{ fov: 38, near: 0.5, far: 1800, position: [0, 129, 105] }}
       aria-label="A small 3D island to explore"
     >
       <color attach="background" args={[SKY]} />
@@ -67,6 +67,7 @@ export function Scene() {
         <Player />
       </Lift>
       <FollowCamera />
+      <Sharpness />
     </Canvas>
   )
 }
@@ -130,7 +131,7 @@ function AreaWatcher() {
   return null
 }
 
-function Signpost({ x, z, lines, width = 3, tall = 0.68 }: (typeof signposts)[number]) {
+function Signpost({ x, z, lines, width = 3, tall = 0.68, fit }: (typeof signposts)[number]) {
   const top = 0.7 + lines.length * tall
   return (
     <group position={[x, groundHeight(x, z), z]}>
@@ -139,16 +140,29 @@ function Signpost({ x, z, lines, width = 3, tall = 0.68 }: (typeof signposts)[nu
       </mesh>
       {lines.map((line, i) => (
         <group key={line} position={[0, top + 0.01 - (i + 0.5) * tall, 0.06]}>
-          <mesh material={toon('#6b4226')} castShadow>
-            <boxGeometry args={[width, tall - 0.04, 0.1]} />
-          </mesh>
-          <group position-z={0.06}>
-            <Sign text={line} width={width - 0.12} height={tall - 0.14} />
-          </group>
+          {fit ? <FittedPlank text={line} tall={tall} /> : <Plank text={line} width={width} tall={tall} />}
         </group>
       ))}
     </group>
   )
+}
+
+function Plank({ text, width, tall, pixels }: { text: string; width: number; tall: number; pixels?: number }) {
+  return (
+    <>
+      <mesh material={toon('#6b4226')} castShadow>
+        <boxGeometry args={[width, tall - 0.04, 0.1]} />
+      </mesh>
+      <group position-z={0.06}>
+        <Sign text={text} width={width - 0.12} height={tall - 0.14} pixels={pixels} />
+      </group>
+    </>
+  )
+}
+
+function FittedPlank({ text, tall }: { text: string; tall: number }) {
+  const width = useFittedWidth(text, tall - 0.14)
+  return <Plank text={text} width={width + 0.12} tall={tall} pixels={Math.round(width * 170)} />
 }
 
 /** Height above and distance behind the player. The viewing direction never changes, only the zoom. */
@@ -165,18 +179,45 @@ const framing: Record<Phase, [height: number, distance: number]> = {
   treasures: [10.5, 13],
 }
 
+/** Frames a second below which a phone is struggling. Under 30, which is as fast as some go to save power. */
+const TOO_SLOW = 26
+
+/** Draws fewer pixels on phones that cannot keep up. */
+function Sharpness() {
+  const setDpr = useThree((s) => s.setDpr)
+  const timing = useRef({ frames: 0, seconds: 0 })
+  useFrame(({ gl }, dt) => {
+    const t = timing.current
+    const { touch, phase } = useGame.getState()
+    // Long gaps are the player switching away, not slowness.
+    if (!touch || phase !== 'playing' || dt > 0.5) return
+    t.frames++
+    t.seconds += dt
+    if (t.seconds < 3) return
+    const dpr = gl.getPixelRatio()
+    if (t.frames / t.seconds < TOO_SLOW && dpr > 1) setDpr(Math.max(1, dpr * 0.75))
+    timing.current = { frames: 0, seconds: 0 }
+  })
+  return null
+}
+
 function FollowCamera() {
-  const zoom = useRef({ height: framing.title[0], distance: framing.title[1] })
+  const zoom = useRef<{ height: number; distance: number } | null>(null)
   useFrame(({ camera, scene, size }, frameDt) => {
     const dt = Math.min(frameDt, 0.05)
     const { phase, talk } = useGame.getState()
     const [height, distance] = framing[phase]
-    const z = zoom.current
     const onTitle = phase === 'title'
     // Narrow windows need to stand further back to fit every island in.
-    const fit = onTitle ? Math.max(1, 1.65 / (size.width / size.height)) : 1
+    const aspect = size.width / size.height
+    // So do upright phones, to see what is either side of the player.
+    const upright = MathUtils.clamp(0.8 / aspect, 1, 1.65)
+    const fit = onTitle ? Math.max(1, 1.65 / aspect) : upright
+    // The first picture is already framed, rather than drifting into place.
+    const z = (zoom.current ??= { height: height * fit, distance: distance * fit })
     // Take the long flight down from the title slowly.
-    const pace = z.distance > 20 ? 1.7 : 3
+    const landing = z.distance > 20 * upright
+    const pace = landing ? 1.7 : 3
     z.height = MathUtils.damp(z.height, height * fit, pace, dt)
     z.distance = MathUtils.damp(z.distance, distance * fit, pace, dt)
     const fog = scene.fog as Fog
@@ -188,8 +229,11 @@ function FollowCamera() {
     const partner = talk ? npcPositions.get(talk.npcId)! : playerPosition
     const targetX = (playerPosition.x + partner.x) / 2
     // Aim lower while talking so that the dialogue box does not cover them.
-    const targetZ = (playerPosition.z + partner.z) / 2 + (talk ? 2.6 : 0)
-    const follow = onTitle || z.distance > 20 ? 2.4 : 6
+    // The same for treasures and fainting on a phone on its side, where the message fills half the screen.
+    const showing = phase === 'opening' || phase === 'banner' || phase === 'fainted'
+    const lower = talk ? 2.6 : showing && size.height < 500 ? 2.2 : 0
+    const targetZ = (playerPosition.z + partner.z) / 2 + lower
+    const follow = onTitle || landing ? 2.4 : 6
     f.x = MathUtils.damp(f.x, onTitle ? worldCentre.x : targetX, follow, dt)
     f.y = MathUtils.damp(f.y, playerPosition.y + 1, follow, dt)
     f.z = MathUtils.damp(f.z, onTitle ? worldCentre.z : targetZ - 0.8, follow, dt)

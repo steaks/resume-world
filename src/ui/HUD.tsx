@@ -9,6 +9,7 @@ import { Dialog } from './Dialog'
 import { Treasures } from './Treasures'
 import { IslandMap } from './IslandMap'
 import { ResumePage } from './ResumePage'
+import { TouchControls } from './TouchControls'
 
 export function HUD() {
   const phase = useGame((s) => s.phase)
@@ -18,6 +19,7 @@ export function HUD() {
   const collected = useGame((s) => s.collected)
   const squashed = useGame((s) => s.squashed.length)
   const knowsControls = useGame((s) => s.hasRun && s.hasAttacked && s.collected.length > 0)
+  const touch = useGame((s) => s.touch)
   const hearts = useGame((s) => s.hearts)
   const maxHearts = useGame((s) => s.maxHearts)
   const hurtBy = useGame((s) => s.hurtBy)
@@ -35,6 +37,7 @@ export function HUD() {
 
   return (
     <>
+      {touch && phase === 'playing' && <TouchControls />}
       <nav className="bar">
         <div className="items">
           <Hearts key={hearts} count={hearts} max={maxHearts} />
@@ -56,19 +59,19 @@ export function HUD() {
         </div>
         <div className="corner">
           <SoundButton />
-          <ResumeLink />
+          <ResumeLink label={touch ? 'Resume' : undefined} />
         </div>
       </nav>
 
       {phase === 'playing' && nearby && (
-        <button className="prompt" onClick={interact}>
+        <Prompt>
           <kbd>E</kbd> {collected.includes(nearby) ? 'Read again' : 'Open chest'}
-        </button>
+        </Prompt>
       )}
       {phase === 'playing' && !nearby && speaker && (
-        <button className="prompt" onClick={interact}>
+        <Prompt>
           <kbd>E</kbd> Talk to {speaker.name.split(',')[0]}
-        </button>
+        </Prompt>
       )}
       {phase === 'talking' && talk && speaker && (
         <div className="banner talk" role="status">
@@ -79,7 +82,8 @@ export function HUD() {
           </button>
         </div>
       )}
-      {phase === 'playing' && !nearby && !nearbyNpc && !knowsControls && (
+      {/* Touch controls explain themselves. */}
+      {phase === 'playing' && !touch && !nearby && !nearbyNpc && !knowsControls && (
         <p className="hint">
           <kbd>W</kbd>
           <kbd>A</kbd>
@@ -120,7 +124,9 @@ export function HUD() {
       )}
       {phase === 'map' && (
         <Dialog title="Map" className="mapPanel">
-          <IslandMap full />
+          <div className="mapFrame">
+            <IslandMap full />
+          </div>
           <ul className="legend">
             <li className="you">You</li>
             <li className="chest">Unopened chest</li>
@@ -145,6 +151,24 @@ export function HUD() {
       )}
       {phase === 'finale' && <Finale />}
     </>
+  )
+}
+
+/** Opens the chest or starts the conversation in reach. */
+function Prompt({ children }: { children: ReactNode }) {
+  const interact = useGame((s) => s.interact)
+  return (
+    <button
+      className="prompt"
+      onClick={interact}
+      // There is no click while another finger is on the stick. Cancelling stops one landing on whatever appears next.
+      onTouchEnd={(e) => {
+        e.preventDefault()
+        interact()
+      }}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -184,7 +208,7 @@ function SoundButton() {
   )
 }
 
-export function ResumeLink() {
+export function ResumeLink({ label = 'Just show me the resume' }: { label?: string }) {
   return (
     <a
       className="resume"
@@ -194,7 +218,7 @@ export function ResumeLink() {
       // Hand Space and Enter back to the game.
       onClick={(e) => e.currentTarget.blur()}
     >
-      Just show me the resume
+      {label}
     </a>
   )
 }
@@ -203,7 +227,6 @@ export function Intro({ children }: { children: ReactNode }) {
   return (
     <main className="title">
       <h1>Steven Wexler</h1>
-      <p>Hands-on engineer building AI products.</p>
       {children}
     </main>
   )

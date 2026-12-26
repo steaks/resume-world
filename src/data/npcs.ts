@@ -7,6 +7,8 @@ interface TalkContext {
   /** Where the player is standing. */
   x: number
   z: number
+  /** Whether they are playing with their thumbs. */
+  touch: boolean
 }
 
 export interface Npc {
@@ -16,7 +18,7 @@ export interface Npc {
   /** How far they stroll from home. 0 stands still. */
   wander: number
   look: { kind: 'villager' | 'lion'; shirt: string; hair: string; skin: string; hat?: string } | { kind: 'duck' }
-  /** One entry per press of E. */
+  /** One entry per press of the action button. */
   lines: string[] | ((context: TalkContext) => string[])
 }
 
@@ -44,7 +46,7 @@ const welcome: Record<string, string[]> = {
   ],
 }
 
-function guideLines({ collected, x, z }: TalkContext) {
+function guideLines({ collected, x, z, touch }: TalkContext) {
   const left = landmarks.filter((l) => !collected.includes(l.id))
   if (left.length === 0) {
     return ['You found every treasure on the islands!', "Now you know Steven's whole story. Go say hello."]
@@ -65,9 +67,9 @@ function guideLines({ collected, x, z }: TalkContext) {
     "Steven's resume is blank! Every chest you open fills in a piece of it.",
     ...welcome[here.id],
     hint,
-    'The grass is full of bugs. Press F to attack and squash them.',
+    `The grass is full of bugs. ${touch ? 'Tap the sword' : 'Press F'} to attack and squash them.`,
     'They bite! Chests refill your hearts, and bugs leave you alone near chests and people.',
-    'Press M to see the map, or come back any time you need directions.',
+    `${touch ? 'Tap the map to see it all' : 'Press M to see the map'}, or come back any time you need directions.`,
   ]
 }
 

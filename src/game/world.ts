@@ -25,6 +25,8 @@ interface Signpost {
   width?: number
   /** Height of each line. */
   tall?: number
+  /** Shrinks the boards to the width of their words. `width` is then only the space to keep clear. */
+  fit?: boolean
 }
 
 const guideposts: Signpost[] = [
@@ -244,7 +246,7 @@ const bridgeSigns: Signpost[] = bridges.flatMap((b) =>
     let z = b.z + b.uz * (end + inward * 2.7)
     // On the far side of the path, so that it never hides the player.
     while (pathDistance(x, z) < PATH_HALF_WIDTH + 0.55 || z > b.z) z -= 0.1
-    return { x, z, lines: [b.ux * inward < 0 ? `${name} →` : `← ${name}`], width: 4.6, tall: 0.86 }
+    return { x, z, lines: [b.ux * inward < 0 ? `${name} →` : `← ${name}`], width: 4.6, tall: 0.86, fit: true }
   }),
 )
 

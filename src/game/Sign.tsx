@@ -1,23 +1,29 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 
 interface SignProps {
   text: string
   width: number
   height: number
+  /** Width of the painting. The border is a fixed number of these. */
+  pixels?: number
 }
 
+const font = (size: number) => `700 ${size}px "Fredoka Variable", sans-serif`
+/** Height of the letters, as a share of the board. */
+const LETTERS = 0.62
+
 /** Text painted on a board of this shape. */
-function useSignTexture({ text, width, height }: SignProps) {
+function useSignTexture({ text, width, height, pixels = 512 }: SignProps) {
   const { canvas, texture } = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = 512
-    canvas.height = Math.round((512 * height) / width)
+    canvas.width = pixels
+    canvas.height = Math.round((pixels * height) / width)
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 8
     return { canvas, texture }
-  }, [width, height])
+  }, [width, height, pixels])
 
   useEffect(() => {
     let live = true
@@ -33,7 +39,7 @@ function useSignTexture({ text, width, height }: SignProps) {
       ctx.fillStyle = '#4a2c17'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = `700 ${h * 0.62}px "Fredoka Variable", sans-serif`
+      ctx.font = font(h * LETTERS)
       ctx.fillText(text, w / 2, h * 0.54, w - 60)
       texture.needsUpdate = true
     }
@@ -45,6 +51,26 @@ function useSignTexture({ text, width, height }: SignProps) {
   }, [canvas, texture, text])
 
   return texture
+}
+
+/** How wide a board of this height must be for its words, with the same margin whatever they say. */
+export function useFittedWidth(text: string, height: number) {
+  const [width, setWidth] = useState(3)
+  useEffect(() => {
+    let live = true
+    const measure = () => {
+      if (!live) return
+      const ctx = document.createElement('canvas').getContext('2d')!
+      ctx.font = font(100)
+      setWidth((ctx.measureText(text).width / 100) * LETTERS * height + height * 0.7)
+    }
+    measure()
+    document.fonts.load(font(40)).then(measure, () => {})
+    return () => {
+      live = false
+    }
+  }, [text, height])
+  return width
 }
 
 /** A flat board with text painted on it. */

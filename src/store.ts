@@ -33,9 +33,14 @@ interface GameState {
   finaleSeen: boolean
   /** Whether the open panel is a chest's first reading. */
   firstRead: boolean
-  /** The controls stay on screen until the player has done both of these and opened a chest. */
+  /** With a keyboard, the controls stay on screen until the player has done both of these and opened a chest. */
   hasRun: boolean
   hasAttacked: boolean
+  /** On touch screens, whether the player has moved, and whether they have been shown the attack button. */
+  hasWalked: boolean
+  armed: boolean
+  /** Whether to show touch controls instead of keys. */
+  touch: boolean
   hearts: number
   maxHearts: number
   /** Name of the last bug to hurt the player. */
@@ -113,6 +118,9 @@ export const useGame = create<GameState>((set, get) => {
     firstRead: false,
     hasRun: false,
     hasAttacked: false,
+    hasWalked: false,
+    armed: false,
+    touch: matchMedia('(pointer: coarse)').matches,
     hearts: STARTING_HEARTS,
     maxHearts: STARTING_HEARTS,
     hurtBy: null,
@@ -181,11 +189,13 @@ export const useGame = create<GameState>((set, get) => {
       } else if (phase === 'playing' && nearbyNpc) {
         const npc = npcs.find((n) => n.id === nearbyNpc)!
         const { x, z } = playerPosition
-        const lines = typeof npc.lines === 'function' ? npc.lines({ collected, x, z }) : npc.lines
+        const lines = typeof npc.lines === 'function' ? npc.lines({ collected, x, z, touch: get().touch }) : npc.lines
         set({
           phase: 'talking',
           talk: { npcId: npc.id, lines, index: 0 },
           met: met.includes(npc.id) ? met : [...met, npc.id],
+          // Pip mentions the sword.
+          armed: true,
         })
       }
     },
