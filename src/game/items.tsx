@@ -3,8 +3,7 @@ import { useGame } from '../store'
 import { Duck } from './characters'
 import { Ball, Box, Post, Ring } from './shapes'
 
-/** The magnifying glass: Krunkite's item, and the emblem on its roof. */
-export function Lens() {
+function Lens() {
   return (
     <group rotation-z={-0.6}>
       <Ring color="#f5b829" r={0.36} tube={0.07} />

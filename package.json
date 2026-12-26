@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.0",
+    "@fontsource/unifrakturcook": "^6.0.0",
     "@react-three/fiber": "^9.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -367,8 +367,7 @@ export const bugPositions = new Map(placeBugs().map((spot, i) => [bugs[i].id, sp
 const solids: Record<string, Collider[]> = {
   krunkite: [
     { x: -3.4, z: 1.8, r: 0.6 },
-    { x: 3.3, z: 0.6, halfW: 2.35, halfD: 1.1 },
-    { x: 0, z: 0, halfW: 2.6, halfD: 2 },
+    { x: 0, z: -0.6, halfW: 2.65, halfD: 0.6 },
   ],
   datasembly: [
     { x: -3.6, z: 1.3, halfW: 1.8, halfD: 0.7 },

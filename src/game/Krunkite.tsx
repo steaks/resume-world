@@ -1,111 +1,84 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group, Mesh } from 'three'
-import { toon } from './toon'
-import { Lens } from './items'
+import { MathUtils, type Group, type Texture } from 'three'
+import { createPage, NOTES, PAGE } from './frontPage'
+import { Box, Post, Ring } from './shapes'
 import { Sign } from './Sign'
+import { toon } from './toon'
 
-/** A little newsroom with a printing press running beside it. Colliders live in world.ts. */
+/** A giant front page. Seen through the lens sliding over it, it has been fact-checked. Colliders live in world.ts. */
 export function Krunkite() {
-  const emblem = useRef<Group>(null)
-  useFrame((_, dt) => {
-    if (emblem.current) emblem.current.rotation.y += dt * 0.8
-  })
-
+  const page = useMemo(() => createPage(false), [])
   return (
     <group>
-      <mesh material={toon('#8d99a6')} position-y={0.15} receiveShadow castShadow>
-        <boxGeometry args={[5.4, 0.5, 4.2]} />
-      </mesh>
-      <mesh material={toon('#fdf0d5')} position-y={1.6} castShadow receiveShadow>
-        <boxGeometry args={[4.9, 2.7, 3.7]} />
-      </mesh>
-      {/* Roof: a four-sided cone turned square, stretched to the building's footprint. */}
-      <group position-y={3.75} scale={[1, 1, 0.78]}>
-        <mesh material={toon('#3d6fd6')} rotation-y={Math.PI / 4} castShadow>
-          <coneGeometry args={[4.1, 1.8, 4]} />
-        </mesh>
-      </group>
-      <group ref={emblem} position-y={5.7} scale={1.3}>
-        <Lens />
-      </group>
-
-      <mesh material={toon('#a8432f')} position={[0, 1.05, 1.87]}>
-        <boxGeometry args={[1.05, 1.6, 0.1]} />
-      </mesh>
-      <mesh material={toon('#f5b829')} position={[0.35, 1.05, 1.95]}>
-        <sphereGeometry args={[0.07, 8, 8]} />
-      </mesh>
-      {[-1.6, 1.6].map((wx) => (
-        <group key={wx} position={[wx, 1.35, 1.87]}>
-          <mesh material={toon('#6b4226')}>
-            <boxGeometry args={[1.05, 1.05, 0.08]} />
-          </mesh>
-          <mesh position-z={0.05}>
-            <planeGeometry args={[0.82, 0.82]} />
-            <meshBasicMaterial color="#ffe08a" />
-          </mesh>
-          <mesh material={toon('#6b4226')} position-z={0.07}>
-            <boxGeometry args={[0.07, 0.85, 0.04]} />
-          </mesh>
+      <group position={[0, 0, -0.6]}>
+        <Box color="#8d99a6" at={[0, 0.3, 0.1]} size={[5.2, 0.8, 1.2]} />
+        <group position={[0, 0.34, 0.71]}>
+          <Sign text="KRUNKITE" width={3.4} height={0.62} />
         </group>
-      ))}
-      <group position={[0, 2.6, 2.4]}>
-        <Sign text="KRUNKITE" width={3} height={0.68} />
+        {/* Leans back a little to face the camera. */}
+        <group position={[0, 0.72 + HEIGHT / 2, 0]} rotation-x={-0.12}>
+          {[-1.7, 1.7].map((x) => (
+            <Post key={x} color="#6b4226" at={[x, -0.2, -0.35]} r={0.12} h={4.4} />
+          ))}
+          <FrontPage page={page} />
+        </group>
       </group>
-
-      <PrintingPress />
-      <NewspaperStack />
+      <NewspaperStack page={page} />
     </group>
   )
 }
 
-function PrintingPress() {
-  const upper = useRef<Mesh>(null)
-  const lower = useRef<Mesh>(null)
-  const sheets = useRef<Group>(null)
-  useFrame(({ clock }, dt) => {
-    if (upper.current) upper.current.rotation.x -= dt * 3
-    if (lower.current) lower.current.rotation.x += dt * 3
-    sheets.current?.children.forEach((sheet, i) => {
-      // Each sheet slides out of the rollers towards the camera, then loops.
-      const t = (clock.elapsedTime * 0.45 + i / 3) % 1
-      sheet.position.set(0, 0.86 - t * t * 0.45, t * 1.1)
-      sheet.rotation.x = -Math.PI / 2 + t * 0.6
-      sheet.scale.setScalar(Math.min(1, t * 6, (1 - t) * 6) || 0.001)
-    })
+/** Pixels per world unit. */
+const DETAIL = 200
+const WIDTH = PAGE.width / DETAIL
+const HEIGHT = PAGE.height / DETAIL
+const LENS_RADIUS = 0.95
+const MAGNIFY = 1.15
+const SECONDS_PER_NOTE = 3.2
+
+function FrontPage({ page }: { page: Texture }) {
+  const checkedPage = useMemo(() => createPage(true), [])
+  const lens = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime / SECONDS_PER_NOTE
+    const stop = Math.floor(t)
+    // Rests at each note, then glides on to the next.
+    const glide = MathUtils.smootherstep(t - stop, 0.65, 1)
+    const from = NOTES[stop % NOTES.length]
+    const to = NOTES[(stop + 1) % NOTES.length]
+    const x = MathUtils.lerp(from.x, to.x, glide) / DETAIL - WIDTH / 2
+    const y = HEIGHT / 2 - MathUtils.lerp(from.y, to.y, glide) / DETAIL
+    lens.current!.position.set(x, y, 0.3)
+    // The glass shows the same part of the checked page, a little larger.
+    const seen = LENS_RADIUS / MAGNIFY
+    checkedPage.repeat.set((seen * 2) / WIDTH, (seen * 2) / HEIGHT)
+    checkedPage.offset.set((x - seen) / WIDTH + 0.5, (y - seen) / HEIGHT + 0.5)
   })
   return (
-    <group position={[4.3, 0, 0.6]}>
-      <mesh material={toon('#55606e')} position-y={0.3} castShadow receiveShadow>
-        <boxGeometry args={[2.3, 0.6, 1.6]} />
+    <>
+      {/* The pages behind stick out a little. */}
+      <Box color="#c9c0ac" at={[0.1, -0.06, -0.13]} rotate={[0, 0, -0.025]} size={[WIDTH, HEIGHT, 0.08]} />
+      <Box color="#dcd4c2" at={[0, 0, -0.05]} size={[WIDTH + 0.08, HEIGHT + 0.08, 0.08]} />
+      <mesh>
+        <planeGeometry args={[WIDTH, HEIGHT]} />
+        <meshBasicMaterial map={page} />
       </mesh>
-      {[-1.02, 1.02].map((px) => (
-        <mesh key={px} material={toon('#3b4552')} position={[px, 1.05, -0.2]} castShadow>
-          <boxGeometry args={[0.24, 1.6, 0.9]} />
+      <group ref={lens}>
+        <mesh>
+          <circleGeometry args={[LENS_RADIUS, 40]} />
+          <meshBasicMaterial map={checkedPage} />
         </mesh>
-      ))}
-      {[
-        { ref: upper, y: 1.36 },
-        { ref: lower, y: 0.8 },
-      ].map(({ ref, y }) => (
-        <mesh key={y} ref={ref} material={toon('#e05a47')} position={[0, y, -0.2]} castShadow>
-          <boxGeometry args={[1.8, 0.38, 0.38]} />
-        </mesh>
-      ))}
-      <group ref={sheets}>
-        {[0, 1, 2].map((i) => (
-          <mesh key={i}>
-            <planeGeometry args={[1.3, 0.75]} />
-            <meshBasicMaterial color="#fffdf5" side={2} />
-          </mesh>
-        ))}
+        <Ring color="#f5b829" r={LENS_RADIUS} tube={0.11} />
+        <group rotation-z={1.1}>
+          <Post color="#a8432f" at={[0, -LENS_RADIUS - 0.6, 0]} r={0.15} top={0.11} h={1.1} />
+        </group>
       </group>
-    </group>
+    </>
   )
 }
 
-function NewspaperStack() {
+function NewspaperStack({ page }: { page: Texture }) {
   return (
     <group position={[-3.4, 0, 1.8]}>
       {[0, 1, 2, 3].map((i) => (
@@ -118,6 +91,10 @@ function NewspaperStack() {
           </mesh>
         </group>
       ))}
+      <mesh position-y={0.886} rotation={[-Math.PI / 2, 0, 1.05]}>
+        <planeGeometry args={[0.95, 0.7]} />
+        <meshBasicMaterial map={page} />
+      </mesh>
     </group>
   )
 }
