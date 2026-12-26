@@ -153,7 +153,7 @@ function Hearts({ count, max }: { count: number; max: number }) {
     <span className="hearts" role="img" aria-label={`${count} of ${max} hearts`}>
       {Array.from({ length: max }, (_, i) => (
         <svg key={i} viewBox="0 0 24 22" className={i < count ? 'full' : undefined}>
-          <path d="M12 20 3.5 11.3a5.2 5.2 0 0 1 7.4-7.4L12 5l1.1-1.1a5.2 5.2 0 0 1 7.4 7.4z" />
+          <path d="M12 20.5C5 15 2 11.6 2 7.6 2 4.5 4.3 2 7.2 2c2 0 3.9 1.2 4.8 3.2C12.9 3.2 14.8 2 16.8 2 19.7 2 22 4.5 22 7.6c0 4-3 7.4-10 12.9z" />
         </svg>
       ))}
     </span>

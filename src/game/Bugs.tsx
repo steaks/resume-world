@@ -9,7 +9,8 @@ import { useGame } from '../store'
 import { bugBodies } from './bugBodies'
 import { createBug, stepBug, type Bug as BugState, type Mode } from './bugBrain'
 import { labelTexture } from './labels'
-import { Ball, Box, Post } from './shapes'
+import { Ball, Post } from './shapes'
+import { toon } from './toon'
 import { bugPositions, floorHeight, playerPosition } from './world'
 
 /** Chance of a heart for a player who does not need one. A hurt player always gets one. */
@@ -165,7 +166,22 @@ function Status({ ref, name }: { ref: React.Ref<THREE.Group>; name: string }) {
   )
 }
 
-/** Fixed bugs leave hearts behind. */
+/** The same outline as the hearts in HUD.tsx, puffed up. About half a unit wide. */
+function createHeart() {
+  const shape = new THREE.Shape()
+  shape.moveTo(0, -0.24)
+  shape.bezierCurveTo(-0.17, -0.1, -0.25, -0.02, -0.25, 0.08)
+  shape.bezierCurveTo(-0.25, 0.16, -0.19, 0.22, -0.12, 0.22)
+  shape.bezierCurveTo(-0.07, 0.22, -0.02, 0.17, 0, 0.09)
+  shape.bezierCurveTo(0.02, 0.17, 0.07, 0.22, 0.12, 0.22)
+  shape.bezierCurveTo(0.19, 0.22, 0.25, 0.16, 0.25, 0.08)
+  shape.bezierCurveTo(0.25, -0.02, 0.17, -0.1, 0, -0.24)
+  const puff = { bevelSize: 0.05, bevelThickness: 0.07, bevelSegments: 5 }
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.06, curveSegments: 12, ...puff }).translate(0, 0, -0.03)
+}
+const heartShape = createHeart()
+
+/** Squashed bugs leave hearts behind. */
 function HeartDrop({ at }: { at: THREE.Vector3 }) {
   const [here, setHere] = useState(() => {
     const { hearts, maxHearts } = useGame.getState()
@@ -182,7 +198,8 @@ function HeartDrop({ at }: { at: THREE.Vector3 }) {
     const pop = Math.min(1, age.current / HEART_POP)
     heart.current.position.y = 0.7 * pop + Math.sin(pop * Math.PI) * 1.6 + Math.sin(clock.elapsedTime * 4) * 0.08
     heart.current.scale.setScalar(1.7 * Math.min(1, pop * 3))
-    heart.current.rotation.y += dt * 2.5
+    // Leans back to face the camera, and sways. Spinning would hide its shape half the time.
+    heart.current.rotation.set(-0.55, Math.sin(clock.elapsedTime * 2.5) * 0.45, 0)
     // Blink before disappearing.
     heart.current.visible = age.current < HEART_LIFETIME - 3 || Math.floor(age.current * 8) % 2 === 0
     const near = Math.hypot(playerPosition.x - at.x, playerPosition.z - at.z) < 1
@@ -195,10 +212,7 @@ function HeartDrop({ at }: { at: THREE.Vector3 }) {
   return (
     <group position={[at.x, floorHeight(at.x, at.z), at.z]}>
       <group ref={heart} scale={0.001}>
-        {[-1, 1].map((side) => (
-          <Ball key={side} color="#f0392b" r={0.17} at={[side * 0.12, 0.08, 0]} scale={[1, 1, 0.7]} />
-        ))}
-        <Box color="#f0392b" at={[0, -0.03, 0]} rotate={[0, 0, Math.PI / 4]} size={[0.27, 0.27, 0.2]} />
+        <mesh geometry={heartShape} material={toon('#f0392b')} castShadow />
       </group>
     </group>
   )
