@@ -1,0 +1,236 @@
+import resumeUrl from '../../resources/resume.pdf?url'
+import { bugs } from '../data/bugs'
+import { islands } from '../data/islands'
+import { landmarks } from '../data/landmarks'
+import { npcs } from '../data/npcs'
+import { CHESTS_PER_HEART, useGame } from '../store'
+import { Dialog } from './Dialog'
+import { Treasures } from './Treasures'
+import { IslandMap } from './IslandMap'
+import { ResumePage } from './ResumePage'
+
+export function HUD() {
+  const phase = useGame((s) => s.phase)
+  const nearby = useGame((s) => s.nearby)
+  const nearbyNpc = useGame((s) => s.nearbyNpc)
+  const talk = useGame((s) => s.talk)
+  const collected = useGame((s) => s.collected)
+  const squashed = useGame((s) => s.squashed.length)
+  const knowsControls = useGame((s) => s.hasRun && s.hasAttacked && s.collected.length > 0)
+  const hearts = useGame((s) => s.hearts)
+  const maxHearts = useGame((s) => s.maxHearts)
+  const hurtBy = useGame((s) => s.hurtBy)
+  const toggleTreasures = useGame((s) => s.toggleTreasures)
+  const toggleMap = useGame((s) => s.toggleMap)
+  const area = useGame((s) => s.area)
+  const toast = useGame((s) => s.toast)
+  const activeId = useGame((s) => s.active)
+  const active = landmarks.find((l) => l.id === activeId)
+  const interact = useGame((s) => s.interact)
+
+  const speaker = npcs.find((n) => n.id === (talk?.npcId ?? nearbyNpc))
+
+  if (phase === 'title') return <Title />
+
+  return (
+    <>
+      <nav className="bar">
+        <div className="items">
+          <Hearts key={hearts} count={hearts} max={maxHearts} />
+          <button className="progress" onClick={toggleTreasures}>
+            <kbd>T</kbd> Treasures
+            {islands.map((island) => {
+              const here = landmarks.filter((l) => l.island === island.id)
+              const found = here.filter((l) => collected.includes(l.id)).length
+              return (
+                <b key={island.id} className={island.name === area ? 'here' : undefined}>
+                  {island.shortName} {found}/{here.length}
+                </b>
+              )
+            })}
+          </button>
+          <span>
+            Bugs {squashed}/{bugs.length}
+          </span>
+        </div>
+        <div className="corner">
+          <SoundButton />
+          <ResumeLink />
+        </div>
+      </nav>
+
+      {phase === 'playing' && nearby && (
+        <button className="prompt" onClick={interact}>
+          <kbd>E</kbd> {collected.includes(nearby) ? 'Read again' : 'Open chest'}
+        </button>
+      )}
+      {phase === 'playing' && !nearby && speaker && (
+        <button className="prompt" onClick={interact}>
+          <kbd>E</kbd> Talk to {speaker.name.split(',')[0]}
+        </button>
+      )}
+      {phase === 'talking' && talk && speaker && (
+        <div className="banner talk" role="status">
+          <h2>{speaker.name}</h2>
+          <p>{talk.lines[talk.index]}</p>
+          <button onClick={interact}>
+            {talk.index < talk.lines.length - 1 ? 'Next' : 'Bye'} <kbd>E</kbd>
+          </button>
+        </div>
+      )}
+      {phase === 'playing' && !nearby && !nearbyNpc && !knowsControls && (
+        <p className="hint">
+          <kbd>W</kbd>
+          <kbd>A</kbd>
+          <kbd>S</kbd>
+          <kbd>D</kbd> or <kbd>Arrows</kbd> to walk, <kbd>Shift</kbd> to run, <kbd>Space</kbd> to jump, <kbd>F</kbd> to
+          attack, <kbd>M</kbd> for map
+        </p>
+      )}
+      {phase === 'playing' && area && (
+        <p key={area} className="area" role="status">
+          {area}
+        </p>
+      )}
+      {phase === 'playing' && toast && (
+        <p className="toast" role="status">
+          {toast}
+        </p>
+      )}
+      {phase === 'banner' && active && (
+        <div className="banner" role="status">
+          <h2>You got the {active.item.name}!</h2>
+          <p>{active.item.description}</p>
+          {collected.length % CHESTS_PER_HEART === 0 && <p>You also gained an extra heart.</p>}
+          <button onClick={interact}>
+            Add it to the resume <kbd>E</kbd>
+          </button>
+        </div>
+      )}
+      {phase === 'panel' && <Panel id={activeId} />}
+      {phase === 'playing' && (
+        <button className="minimap" onClick={toggleMap} aria-label="Open the map">
+          <IslandMap />
+          <span>
+            <kbd>M</kbd> Map
+          </span>
+        </button>
+      )}
+      {phase === 'map' && (
+        <Dialog title="Map" className="mapPanel">
+          <IslandMap full />
+          <ul className="legend">
+            <li className="you">You</li>
+            <li className="chest">Unopened chest</li>
+            <li className="done">Opened</li>
+            <li className="bug">Bug</li>
+          </ul>
+        </Dialog>
+      )}
+      {phase === 'treasures' && (
+        <Dialog title="Treasures" className="treasures">
+          <Treasures />
+        </Dialog>
+      )}
+      {phase === 'fainted' && (
+        <div className="banner" role="alert">
+          <h2>{hurtBy} got you!</h2>
+          <p>Your treasures and squashed bugs are safe. You'll wake up next to Pip.</p>
+          <button onClick={interact}>
+            Try again <kbd>E</kbd>
+          </button>
+        </div>
+      )}
+      {phase === 'finale' && <Finale />}
+    </>
+  )
+}
+
+function Hearts({ count, max }: { count: number; max: number }) {
+  return (
+    <span className="hearts" role="img" aria-label={`${count} of ${max} hearts`}>
+      {Array.from({ length: max }, (_, i) => (
+        <svg key={i} viewBox="0 0 24 22" className={i < count ? 'full' : undefined}>
+          <path d="M12 20 3.5 11.3a5.2 5.2 0 0 1 7.4-7.4L12 5l1.1-1.1a5.2 5.2 0 0 1 7.4 7.4z" />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
+/** The icon shows how things are now: waves for on, a cross for off. */
+function SoundButton() {
+  const sound = useGame((s) => s.sound)
+  const toggleSound = useGame((s) => s.toggleSound)
+  const label = sound ? 'Turn sound off' : 'Turn sound on'
+  return (
+    <button
+      className="sound"
+      aria-label={label}
+      title={`${label} (N)`}
+      onClick={(e) => {
+        toggleSound()
+        // Hand Space and Enter back to the game.
+        e.currentTarget.blur()
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path className="speaker" d="M3 9v6h4l6 5V4L7 9z" />
+        {sound ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" /> : <path d="m16.5 9 5.5 6m0-6-5.5 6" />}
+      </svg>
+    </button>
+  )
+}
+
+function ResumeLink() {
+  return (
+    <a className="resume" href={resumeUrl} target="_blank" rel="noreferrer">
+      Just show me the resume
+    </a>
+  )
+}
+
+function Title() {
+  const start = useGame((s) => s.start)
+  return (
+    <main className="title">
+      <h1>Steven Wexler</h1>
+      <p>Hands-on engineer building AI products.</p>
+      <div className="actions">
+        <button onClick={() => start()}>Start exploring</button>
+        <ResumeLink />
+        <SoundButton />
+      </div>
+    </main>
+  )
+}
+
+/** The resume, opened at one entry. Straight from a chest, it keeps the "You got..." header. */
+function Panel({ id }: { id: string | null }) {
+  const firstRead = useGame((s) => s.firstRead)
+  const browsing = useGame((s) => s.browsing)
+  const item = landmarks.find((l) => l.id === id)?.item
+  const fresh = firstRead && !browsing && item
+  return (
+    <Dialog
+      title={fresh ? `You got the ${item.name}!` : "Steven's resume"}
+      dates={fresh ? item.description : undefined}
+      className="cv"
+    >
+      <ResumePage at={id} writing={!!fresh} />
+    </Dialog>
+  )
+}
+
+function Finale() {
+  return (
+    <Dialog
+      title="You filled in the whole resume!"
+      dates="Thanks for playing. If you'd like to build something together, say hello."
+      closeLabel="Keep wandering"
+      className="cv"
+    >
+      <ResumePage at={null} />
+    </Dialog>
+  )
+}

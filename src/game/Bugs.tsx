@@ -1,0 +1,249 @@
+import { useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { play, playAt, raiseDanger } from '../audio'
+import type { SoundName } from '../audio/sounds'
+import { bugs, type BugKind } from '../data/bugs'
+import type { Island } from '../data/islands'
+import { useGame } from '../store'
+import { bugBodies } from './bugBodies'
+import { createBug, stepBug, type Bug as BugState, type Mode } from './bugBrain'
+import { labelTexture } from './labels'
+import { Ball, Box, Post } from './shapes'
+import { bugPositions, floorHeight, playerPosition } from './world'
+
+/** Chance of a heart for a player who does not need one. A hurt player always gets one. */
+const HEART_CHANCE = 0.45
+/** Seconds the heart spends popping out, before it can be picked up. */
+const HEART_POP = 0.8
+const HEART_LIFETIME = 15
+
+/** What each kind sounds like as it changes what it is doing. */
+const calls: Record<BugKind['id'], Partial<Record<Mode, SoundName>>> = {
+  null: { fade: 'vanish', windup: 'appear', attack: 'lunge' },
+  race: { windup: 'buzz', attack: 'sting', tired: 'thud' },
+  segfault: { windup: 'snap', attack: 'pounce', tired: 'thud' },
+  leak: { windup: 'gurgle', attack: 'lunge', tired: 'splat' },
+}
+
+export function Bugs({ island }: { island: Island }) {
+  return bugs.filter((bug) => bug.island === island.id).map((bug) => <Bug key={bug.id} id={bug.id} kind={bug.kind} />)
+}
+
+function Bug({ id, kind }: { id: string; kind: BugKind }) {
+  const squashed = useGame((s) => s.squashed.includes(id))
+  const position = bugPositions.get(id)!
+  const [bug] = useState(() => createBug(kind, position))
+  const status = useRef<THREE.Group>(null)
+  const shadow = useRef<THREE.Mesh>(null)
+  /** Fraction on the health bar, which drains smoothly towards the real value. */
+  const shownHealth = useRef(1)
+
+  useFrame(({ camera }, frameDt) => {
+    if (squashed || !status.current) return
+    const dt = Math.min(frameDt, 0.05)
+    const { phase, squash, hurt } = useGame.getState()
+    if (phase === 'fainted') bug.hits = kind.hits
+    const { mode, blocked } = bug
+    const outcome = stepBug(bug, dt, phase === 'playing')
+    if (bug.blocked > blocked && kind.id !== 'null') play(kind.id === 'race' ? 'dodge' : 'clank')
+    if (bug.mode !== mode) {
+      if (bug.mode === 'stunned') play('hit')
+      else {
+        const call = bug.mode === 'notice' ? 'notice' : calls[kind.id][bug.mode]
+        if (call) playAt(call, position.x, position.z)
+      }
+    }
+    if (bug.mode !== 'idle') raiseDanger()
+    if (outcome === 'squashed') return squash(id)
+    if (outcome > 0) hurt(outcome, kind.name)
+
+    const s = status.current
+    s.position.set(position.x, floorHeight(position.x, position.z) + bug.lift, position.z)
+    s.position.y += kind.top * kind.scale * bug.size + 0.25
+    s.quaternion.copy(camera.quaternion)
+    s.visible = (bug.mode !== 'idle' || bug.hits < kind.hits) && bug.mode !== 'fade' && bug.mode !== 'hidden'
+    const fill = s.getObjectByName('fill')!
+    shownHealth.current = THREE.MathUtils.damp(shownHealth.current, bug.hits / kind.hits, 14, dt)
+    fill.scale.x = shownHealth.current
+    fill.position.x = (-BAR_WIDTH / 2) * (1 - shownHealth.current)
+
+    // A Segmentation Fault's shadow waits where it is about to land, and grows as it comes down.
+    if (shadow.current) {
+      const { x, z } = bug.target
+      const falling = bug.mode === 'attack'
+      const near = falling ? 0.6 + 0.4 * Math.min(1, bug.time / 0.5) : 0.6 * Math.min(1, bug.time / 0.3)
+      shadow.current.visible = falling || bug.mode === 'windup'
+      shadow.current.position.set(x, floorHeight(x, z) + 0.08, z)
+      shadow.current.scale.setScalar(Math.max(0.01, near))
+      ;(shadow.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.4 * near
+    }
+  })
+
+  if (squashed) {
+    return (
+      <>
+        <Squashed kind={kind} at={position} />
+        <HeartDrop at={position} />
+      </>
+    )
+  }
+  return (
+    <>
+      <Status ref={status} name={kind.name} />
+      <BugBody bug={bug} />
+      {kind.id === 'segfault' && (
+        <mesh ref={shadow} visible={false} rotation-x={-Math.PI / 2} renderOrder={2}>
+          <circleGeometry args={[0.75, 28]} />
+          <meshBasicMaterial color="#0f1f2b" transparent depthWrite={false} />
+        </mesh>
+      )}
+    </>
+  )
+}
+
+/** Places the body, and shows the signals every kind shares: "!" on spotting the player, stars after an attack. */
+function BugBody({ bug }: { bug: BugState }) {
+  const { kind } = bug
+  const root = useRef<THREE.Group>(null)
+  const alarm = useRef<THREE.Group>(null)
+  const dizzy = useRef<THREE.Group>(null)
+  const Body = bugBodies[kind.id]
+
+  useFrame(({ clock }) => {
+    const { position, heading } = bug.body
+    const t = clock.elapsedTime
+    const r = root.current!
+    const hop = bug.mode === 'notice' ? Math.sin((bug.time / 0.35) * Math.PI) * 0.35 : 0
+    const shake = bug.mode === 'windup' ? Math.sin(t * 70) * 0.07 : 0
+    r.position.set(position.x + shake, floorHeight(position.x, position.z) + hop + bug.lift, position.z)
+    r.rotation.y = heading
+    r.scale.setScalar(kind.scale * bug.size)
+    if (bug.mode === 'stunned') r.scale.y *= 0.55
+    alarm.current!.visible = bug.mode === 'notice'
+    dizzy.current!.visible = bug.mode === 'tired'
+    dizzy.current!.rotation.y = t * 6
+  })
+
+  return (
+    <group ref={root}>
+      <Body bug={bug} />
+      <group ref={alarm} visible={false} position={[0.55, kind.top, 0]}>
+        <Post color="#f0392b" at={[0, 0.12, 0]} r={0.05} top={0.09} h={0.36} />
+        <Ball color="#f0392b" at={[0, -0.18, 0]} r={0.07} />
+      </group>
+      <group ref={dizzy} visible={false} position-y={kind.top}>
+        {[0, 1, 2].map((i) => (
+          <Ball key={i} color="#ffd23f" r={0.08} at={[Math.sin(i * 2.1) * 0.4, 0, Math.cos(i * 2.1) * 0.4]} />
+        ))}
+      </group>
+    </group>
+  )
+}
+
+const BAR_WIDTH = 0.9
+const BAR_HEIGHT = 0.13
+
+/** Name and health. The `fill` child is resized every frame to match the health left. */
+function Status({ ref, name }: { ref: React.Ref<THREE.Group>; name: string }) {
+  const texture = useMemo(() => labelTexture(name), [name])
+  return (
+    <group ref={ref} visible={false}>
+      <mesh position-y={0.28}>
+        <planeGeometry args={[2.6, 0.406]} />
+        <meshBasicMaterial map={texture} transparent depthWrite={false} />
+      </mesh>
+      <mesh>
+        <planeGeometry args={[BAR_WIDTH + 0.1, BAR_HEIGHT + 0.1]} />
+        <meshBasicMaterial color="#2b1a10" />
+      </mesh>
+      <mesh name="fill" position-z={0.02}>
+        <planeGeometry args={[BAR_WIDTH, BAR_HEIGHT]} />
+        <meshBasicMaterial color="#ff4a3a" />
+      </mesh>
+    </group>
+  )
+}
+
+/** Fixed bugs leave hearts behind. */
+function HeartDrop({ at }: { at: THREE.Vector3 }) {
+  const [here, setHere] = useState(() => {
+    const { hearts, maxHearts } = useGame.getState()
+    return hearts < maxHearts || Math.random() < HEART_CHANCE
+  })
+  const heart = useRef<THREE.Group>(null)
+  const age = useRef(0)
+  useFrame(({ clock }, dt) => {
+    if (!heart.current) return
+    const { phase, hearts, maxHearts, heal } = useGame.getState()
+    if (phase !== 'playing') return
+    age.current += dt
+    const pop = Math.min(1, age.current / HEART_POP)
+    heart.current.position.y = 0.7 * pop + Math.sin(pop * Math.PI) * 1.6 + Math.sin(clock.elapsedTime * 4) * 0.08
+    heart.current.scale.setScalar(1.7 * Math.min(1, pop * 3))
+    heart.current.rotation.y += dt * 2.5
+    // Blink before disappearing.
+    heart.current.visible = age.current < HEART_LIFETIME - 3 || Math.floor(age.current * 8) % 2 === 0
+    const near = Math.hypot(playerPosition.x - at.x, playerPosition.z - at.z) < 1
+    if (near && pop === 1 && hearts < maxHearts) {
+      heal(1)
+      setHere(false)
+    } else if (age.current > HEART_LIFETIME) setHere(false)
+  })
+  if (!here) return null
+  return (
+    <group position={[at.x, floorHeight(at.x, at.z), at.z]}>
+      <group ref={heart} scale={0.001}>
+        {[-1, 1].map((side) => (
+          <Ball key={side} color="#f0392b" r={0.17} at={[side * 0.12, 0.08, 0]} scale={[1, 1, 0.7]} />
+        ))}
+        <Box color="#f0392b" at={[0, -0.03, 0]} rotate={[0, 0, Math.PI / 4]} size={[0.27, 0.27, 0.2]} />
+      </group>
+    </group>
+  )
+}
+
+const PUFF_SECONDS = 0.5
+const LABEL_SECONDS = 2.2
+
+/** A puff of smoke and a "squashed!" label, then nothing. */
+function Squashed({ kind, at }: { kind: BugKind; at: THREE.Vector3 }) {
+  const [done, setDone] = useState(false)
+  const age = useRef(0)
+  const puff = useRef<THREE.Group>(null)
+  const label = useRef<THREE.Sprite>(null)
+  const texture = useMemo(() => labelTexture(`${kind.name} squashed!`), [kind])
+
+  useFrame((_, dt) => {
+    if (done || !label.current || !puff.current) return
+    age.current += dt
+    const p = Math.min(1, age.current / PUFF_SECONDS)
+    puff.current.children.forEach((cloud, i) => {
+      const a = (i / 8) * Math.PI * 2
+      const reach = (1 - (1 - p) ** 2) * 1.1
+      cloud.position.set(Math.cos(a) * reach, 0.35 + p * 0.5, Math.sin(a) * reach)
+      cloud.scale.setScalar(Math.max(0.001, 1 - p))
+    })
+    const l = Math.min(1, age.current / LABEL_SECONDS)
+    label.current.position.y = 1.3 + l * 0.9
+    label.current.material.opacity = Math.min(1, (1 - l) * 3)
+    if (l === 1) setDone(true)
+  })
+
+  if (done) return null
+  return (
+    <group position={[at.x, floorHeight(at.x, at.z), at.z]}>
+      <group ref={puff}>
+        {Array.from({ length: 8 }, (_, i) => (
+          <mesh key={i}>
+            <sphereGeometry args={[0.3, 10, 8]} />
+            <meshBasicMaterial color={i % 2 ? '#ffffff' : '#fff0b8'} />
+          </mesh>
+        ))}
+      </group>
+      <sprite ref={label} scale={[4, 0.625, 1]} renderOrder={10}>
+        <spriteMaterial map={texture} transparent depthTest={false} />
+      </sprite>
+    </group>
+  )
+}

@@ -1,0 +1,68 @@
+import { useGame } from '../store'
+
+const held = new Set<string>()
+let jumpQueued = false
+let swingQueued = false
+
+const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
+
+const down = (...codes: string[]) => (codes.some((c) => held.has(c)) ? 1 : 0)
+
+/** Direction on the ground plane: x is right, z is towards the camera. */
+export function moveAxis() {
+  const x = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft')
+  const z = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp')
+  const length = Math.hypot(x, z) || 1
+  return { x: x / length, z: z / length }
+}
+
+export const isRunning = () => down('ShiftLeft', 'ShiftRight') === 1
+
+export function takeJump() {
+  const queued = jumpQueued
+  jumpQueued = false
+  return queued
+}
+
+export function takeSwing() {
+  const queued = swingQueued
+  swingQueued = false
+  return queued
+}
+
+export function listenForInput() {
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const { phase, interact, close, toggleMap, toggleTreasures, toggleSound, start } = useGame.getState()
+
+    // Let a focused link or button handle its own activation keys.
+    const onControl = e.target instanceof Element && e.target.closest('a, button')
+    if (onControl && (e.code === 'Enter' || e.code === 'Space')) return
+
+    // Arrows and space scroll the resume, but must not scroll the page during play.
+    if (phase !== 'panel' && phase !== 'finale' && (e.code.startsWith('Arrow') || e.code === 'Space'))
+      e.preventDefault()
+
+    held.add(e.code)
+    if (e.repeat) return
+    if (phase === 'title' && MOVES.includes(e.code)) start()
+    else if (e.code === 'KeyE' || e.code === 'Enter') interact()
+    else if (e.code === 'KeyM') toggleMap()
+    else if (e.code === 'KeyT') toggleTreasures()
+    else if (e.code === 'KeyN') toggleSound()
+    else if (e.code === 'Escape') close()
+    else if (e.code === 'Space' && phase === 'playing') jumpQueued = true
+    else if (e.code === 'KeyF' && phase === 'playing') swingQueued = true
+  }
+  const onKeyUp = (e: KeyboardEvent) => held.delete(e.code)
+  const release = () => held.clear()
+
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', release)
+  return () => {
+    window.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('keyup', onKeyUp)
+    window.removeEventListener('blur', release)
+  }
+}
