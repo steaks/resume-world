@@ -3,6 +3,8 @@ export interface Island {
   name: string
   /** For the progress counter and the bridge signs. */
   shortName: string
+  /** Width of a bridge sign that just fits the short name and an arrow. */
+  signWidth: number
   x: number
   z: number
   radius: number
@@ -20,6 +22,7 @@ export const islands: Island[] = [
     id: 'career',
     name: 'Career Island',
     shortName: 'Career',
+    signWidth: 2.55,
     x: 0,
     z: 0,
     radius: 28,
@@ -33,6 +36,7 @@ export const islands: Island[] = [
     id: 'opensource',
     name: 'Open Source Island',
     shortName: 'Open Source',
+    signWidth: 3.73,
     x: -62,
     z: 0,
     radius: 24,
@@ -46,6 +50,7 @@ export const islands: Island[] = [
     id: 'education',
     name: 'Edu & Games Island',
     shortName: 'Edu & Games',
+    signWidth: 3.84,
     x: 59,
     z: 0,
     radius: 21,

@@ -11,9 +11,6 @@ const LEASH = 12
 const ROAM = 2.5
 const BODY_RADIUS = 0.42
 const PLAYER_REACH = 0.38
-/** Jumping at least this high clears an attack. */
-const JUMPED = 0.5
-
 /**
  * idle -> notice -> stalk -> windup -> attack -> tired -> stalk ...
  * Bugs only hurt during an attack, and every attack has a windup. Null Pointers also fade and hide,
@@ -198,7 +195,7 @@ function wander(bug: Bug, dt: number) {
 function bite(bug: Bug, hearts = 1) {
   const { body } = bug
   const { x, z } = body.position
-  if (combat.air >= JUMPED || away(body.position).distance > bugRadius(bug) + PLAYER_REACH) return 0
+  if (away(body.position).distance > bugRadius(bug) + PLAYER_REACH) return 0
   if (!bumpPlayer(x, z)) return 0
   bug.lift = 0
   enter(bug, 'retreat')

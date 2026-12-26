@@ -1,6 +1,6 @@
-import { Fragment, useRef } from 'react'
+import { Fragment, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { MathUtils, Vector3, type DirectionalLight, type Fog } from 'three'
+import { Box3, MathUtils, OrthographicCamera, PerspectiveCamera, Vector3, type DirectionalLight, type Fog } from 'three'
 import { islands, type Island } from '../data/islands'
 import { landmarks } from '../data/landmarks'
 import { useGame, type Phase } from '../store'
@@ -13,22 +13,25 @@ import { Thumbnails } from './Thumbnails'
 import { Player } from './Player'
 import { Puddles } from './Spills'
 import { Box, Post } from './shapes'
-import { Sign, useFittedWidth } from './Sign'
+import { Sign } from './Sign'
 import { IslandName, IslandPicker, Lift } from './Title'
 import { boards, groundHeight, inland, nearestIsland, npcPositions, playerPosition, signposts } from './world'
 import { toon } from './toon'
+import { view } from './view'
 
 const isOn = (island: Island) => (spot: { x: number; z: number }) => nearestIsland(spot.x, spot.z) === island
 
 const SKY = '#a5e3f5'
+const FOV = 38
 
 export function Scene() {
   return (
     <Canvas
+      className="world"
       shadows="percentage"
       dpr={[1, 2]}
       flat
-      camera={{ fov: 38, near: 0.5, far: 1800, position: [0, 129, 105] }}
+      camera={{ fov: FOV, near: 0.5, far: 1800, position: [0, 129, 105] }}
       aria-label="A small 3D island to explore"
     >
       <color attach="background" args={[SKY]} />
@@ -68,6 +71,7 @@ export function Scene() {
       </Lift>
       <FollowCamera />
       <Sharpness />
+      <Curtain />
     </Canvas>
   )
 }
@@ -81,16 +85,66 @@ const worldCentre = {
 /** Where the camera is looking. The sun follows it so shadows stay sharp across the island. */
 const focus = new Vector3(worldCentre.x, 1, worldCentre.z)
 
+const SUN: [x: number, y: number, z: number] = [-14, 26, 14]
+/** Reach of the shadows from high up, and the most they ever cover. */
+const SHADOW_REACH = 30
+/** The sun moves in steps of this. */
+const SUN_STEP = 4
+/** Room for tall things just out of view whose shadows reach into it. */
+const SHADOW_MARGIN = SUN_STEP / 2 + 3
+
+/** The part of the ground on screen during play, as the sun sees it, so that nothing else has to cast a shadow. */
+function shadowsInView(aspect: number) {
+  const [height, distance] = framing.playing
+  const fit = uprightFit(aspect)
+  const eye = new PerspectiveCamera(FOV, aspect)
+  eye.position.set(0, height * fit, distance * fit)
+  eye.lookAt(0, 0, 0)
+  eye.updateMatrixWorld()
+  const sun = new OrthographicCamera()
+  sun.position.set(...SUN)
+  sun.lookAt(0, 0, 0)
+  sun.updateMatrixWorld()
+  const box = new Box3()
+  for (const [x, y] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    const ray = new Vector3(x, y, 0.5).unproject(eye).sub(eye.position)
+    // Down to a little below the player's feet.
+    const corner = ray.multiplyScalar(-(eye.position.y + 1.5) / ray.y).add(eye.position)
+    box.expandByPoint(sun.worldToLocal(corner))
+  }
+  const within = (n: number) => MathUtils.clamp(n, -SHADOW_REACH, SHADOW_REACH)
+  return {
+    left: within(box.min.x - SHADOW_MARGIN),
+    right: within(box.max.x + SHADOW_MARGIN),
+    bottom: within(box.min.y - SHADOW_MARGIN),
+    top: within(box.max.y + SHADOW_MARGIN),
+  }
+}
+
 function Sun() {
   const light = useRef<DirectionalLight>(null)
+  const aspect = useThree((s) => s.size.width / s.size.height)
+  const inView = useMemo(() => shadowsInView(aspect), [aspect])
   useFrame(({ scene }) => {
     if (!light.current) return
     // Move in steps so that shadow edges do not shimmer while walking.
-    const x = Math.round(focus.x / 4) * 4
-    const z = Math.round(focus.z / 4) * 4
-    light.current.position.set(x - 14, 26, z + 14)
+    const x = Math.round(focus.x / SUN_STEP) * SUN_STEP
+    const z = Math.round(focus.z / SUN_STEP) * SUN_STEP
+    light.current.position.set(x + SUN[0], SUN[1], z + SUN[2])
     light.current.target.position.set(x, 0, z)
     if (!light.current.target.parent) scene.add(light.current.target)
+
+    const { camera } = light.current.shadow
+    const area = view.highUp ? everywhere : inView
+    if (camera.left !== area.left || camera.top !== area.top) {
+      Object.assign(camera, area)
+      camera.updateProjectionMatrix()
+    }
   })
   return (
     <directionalLight
@@ -98,15 +152,13 @@ function Sun() {
       intensity={2.1}
       castShadow
       shadow-mapSize={[2048, 2048]}
-      shadow-camera-left={-30}
-      shadow-camera-right={30}
-      shadow-camera-top={30}
-      shadow-camera-bottom={-30}
       shadow-camera-far={90}
       shadow-normalBias={0.05}
     />
   )
 }
+
+const everywhere = { left: -SHADOW_REACH, right: SHADOW_REACH, bottom: -SHADOW_REACH, top: SHADOW_REACH }
 
 function Board({ x, z, text }: { x: number; z: number; text: string }) {
   return (
@@ -131,16 +183,20 @@ function AreaWatcher() {
   return null
 }
 
-function Signpost({ x, z, lines, width = 3, tall = 0.68, fit }: (typeof signposts)[number]) {
+function Signpost({ x, z, lines, width = 3, tall = 0.68, wide }: (typeof signposts)[number]) {
   const top = 0.7 + lines.length * tall
+  const feet = wide ? [-width / 2 + 0.3, width / 2 - 0.3] : [0]
   return (
     <group position={[x, groundHeight(x, z), z]}>
-      <mesh material={toon('#8a5a3b')} position-y={top / 2} castShadow>
-        <cylinderGeometry args={[0.08, 0.1, top, 6]} />
-      </mesh>
+      {feet.map((foot) => (
+        // Reaches underground, in case the ground slopes.
+        <mesh key={foot} material={toon('#8a5a3b')} position={[foot, top / 2 - 0.2, -0.08]} castShadow>
+          <cylinderGeometry args={[0.08, 0.1, top + 0.4, 6]} />
+        </mesh>
+      ))}
       {lines.map((line, i) => (
         <group key={line} position={[0, top + 0.01 - (i + 0.5) * tall, 0.06]}>
-          {fit ? <FittedPlank text={line} tall={tall} /> : <Plank text={line} width={width} tall={tall} />}
+          <Plank text={line} width={width} tall={tall} pixels={wide ? Math.round(width * 170) : undefined} />
         </group>
       ))}
     </group>
@@ -160,11 +216,6 @@ function Plank({ text, width, tall, pixels }: { text: string; width: number; tal
   )
 }
 
-function FittedPlank({ text, tall }: { text: string; tall: number }) {
-  const width = useFittedWidth(text, tall - 0.14)
-  return <Plank text={text} width={width + 0.12} tall={tall} pixels={Math.round(width * 170)} />
-}
-
 /** Height above and distance behind the player. The viewing direction never changes, only the zoom. */
 const framing: Record<Phase, [height: number, distance: number]> = {
   title: [128, 131],
@@ -177,6 +228,16 @@ const framing: Record<Phase, [height: number, distance: number]> = {
   finale: [24, 30],
   map: [10.5, 13],
   treasures: [10.5, 13],
+  controls: [10.5, 13],
+}
+
+/** Shows the world once it has been drawn. The first frames are slow, and the signs are still being painted. */
+function Curtain() {
+  const frames = useRef(0)
+  useFrame(() => {
+    if (++frames.current === 3) document.documentElement.classList.add('drawn')
+  })
+  return null
 }
 
 /** Frames a second below which a phone is struggling. Under 30, which is as fast as some go to save power. */
@@ -201,6 +262,9 @@ function Sharpness() {
   return null
 }
 
+/** Upright phones stand further back, to see what is either side of the player. */
+const uprightFit = (aspect: number) => MathUtils.clamp(0.8 / aspect, 1, 1.65)
+
 function FollowCamera() {
   const zoom = useRef<{ height: number; distance: number } | null>(null)
   useFrame(({ camera, scene, size }, frameDt) => {
@@ -210,13 +274,13 @@ function FollowCamera() {
     const onTitle = phase === 'title'
     // Narrow windows need to stand further back to fit every island in.
     const aspect = size.width / size.height
-    // So do upright phones, to see what is either side of the player.
-    const upright = MathUtils.clamp(0.8 / aspect, 1, 1.65)
+    const upright = uprightFit(aspect)
     const fit = onTitle ? Math.max(1, 1.65 / aspect) : upright
     // The first picture is already framed, rather than drifting into place.
     const z = (zoom.current ??= { height: height * fit, distance: distance * fit })
     // Take the long flight down from the title slowly.
     const landing = z.distance > 20 * upright
+    view.highUp = onTitle || landing
     const pace = landing ? 1.7 : 3
     z.height = MathUtils.damp(z.height, height * fit, pace, dt)
     z.distance = MathUtils.damp(z.distance, distance * fit, pace, dt)

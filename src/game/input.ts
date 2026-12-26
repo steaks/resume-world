@@ -3,13 +3,12 @@ import { useGame, type Phase } from '../store'
 const held = new Set<string>()
 /** The on-screen thumbstick. Its length is 1 at full walking speed. */
 const stick = { x: 0, z: 0, run: false }
-let jumpQueued = false
 let swingQueued = false
 
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
 
 /** Phases that show a dialog which may need scrolling. */
-const SCROLLING: Phase[] = ['panel', 'finale', 'map', 'treasures']
+const SCROLLING: Phase[] = ['panel', 'finale', 'map', 'treasures', 'controls']
 
 const down = (...codes: string[]) => (codes.some((c) => held.has(c)) ? 1 : 0)
 
@@ -29,12 +28,6 @@ export function moveAxis() {
 
 export const isRunning = () => stick.run || down('ShiftLeft', 'ShiftRight') === 1
 
-export function takeJump() {
-  const queued = jumpQueued
-  jumpQueued = false
-  return queued
-}
-
 export function takeSwing() {
   const queued = swingQueued
   swingQueued = false
@@ -51,7 +44,8 @@ export function listenForInput() {
     // Macs do not say when a key is let go while Cmd is down, so assume that they all were.
     if (e.key === 'Meta') held.clear()
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    const { phase, interact, close, toggleMap, toggleTreasures, toggleSound, start } = useGame.getState()
+    const { phase, interact, close, toggleMap, toggleTreasures, toggleControls, toggleSound, start } =
+      useGame.getState()
 
     // Let a focused link or button handle its own activation keys.
     const onControl = e.target instanceof Element && e.target.closest('a, button')
@@ -67,9 +61,10 @@ export function listenForInput() {
     else if (e.code === 'KeyE' || e.code === 'Enter') interact()
     else if (e.code === 'KeyM') toggleMap()
     else if (e.code === 'KeyT') toggleTreasures()
+    // By what it types, because this key is not in the same place on every keyboard.
+    else if (e.key === '?') toggleControls()
     else if (e.code === 'KeyN') toggleSound()
     else if (e.code === 'Escape') close()
-    else if (e.code === 'Space' && phase === 'playing') jumpQueued = true
     else if (e.code === 'KeyF' && phase === 'playing') queueSwing()
   }
   const onKeyUp = (e: KeyboardEvent) => (e.key === 'Meta' ? held.clear() : held.delete(e.code))

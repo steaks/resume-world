@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { islands, type Island } from '../data/islands'
-import { Box } from './shapes'
 import {
   BRIDGE_HALF_WIDTH,
   bridges,
@@ -89,32 +88,54 @@ export function Land({ island }: { island: Island }) {
   )
 }
 
+/** Every plank, rail and post is the same box, stretched, so that a bridge is drawn in one go. */
 function Bridge({ x, z, ux, uz, length }: (typeof bridges)[number]) {
-  const planks = Math.round(length / 0.5)
-  const step = length / planks
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const parts = useMemo(() => {
+    const planks = Math.round(length / 0.5)
+    const step = length / planks
+    return Array.from({ length: planks }, (_, i) => {
+      const along = (i + 0.5) * step
+      const slope = Math.atan2(deckHeight(along + 0.1, length) - deckHeight(along - 0.1, length), 0.2)
+      const plank = new THREE.Matrix4().makeRotationZ(slope).setPosition(along, deckHeight(along, length), 0)
+      const part = (color: string, at: [number, number, number], size: [number, number, number]) => ({
+        color: new THREE.Color(color),
+        matrix: new THREE.Matrix4()
+          .makeTranslation(...at)
+          .premultiply(plank)
+          .scale(new THREE.Vector3(...size)),
+      })
+      return [
+        part(i % 2 ? '#b97a45' : '#a86c3b', [0, -0.08, 0], [step * 0.94, 0.14, BRIDGE_HALF_WIDTH * 2]),
+        ...[-BRIDGE_HALF_WIDTH, BRIDGE_HALF_WIDTH].flatMap((side) => [
+          part('#8a5a3b', [0, 0.55, side], [step * 1.04, 0.1, 0.12]),
+          ...(i % 4 === 0 ? [part('#6b4226', [0, 0.1, side], [0.16, 1.2, 0.18])] : []),
+        ]),
+      ]
+    }).flat()
+  }, [length])
+  useLayoutEffect(() => {
+    const mesh = ref.current!
+    parts.forEach(({ matrix, color }, i) => {
+      mesh.setMatrixAt(i, matrix)
+      mesh.setColorAt(i, color)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.instanceColor!.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [parts])
   return (
-    <group position={[x, 0, z]} rotation-y={Math.atan2(-uz, ux)}>
-      {Array.from({ length: planks }, (_, i) => {
-        const along = (i + 0.5) * step
-        const y = deckHeight(along, length)
-        const slope = Math.atan2(deckHeight(along + 0.1, length) - deckHeight(along - 0.1, length), 0.2)
-        return (
-          <group key={i} position={[along, y, 0]} rotation-z={slope}>
-            <Box
-              color={i % 2 ? '#b97a45' : '#a86c3b'}
-              at={[0, -0.08, 0]}
-              size={[step * 0.94, 0.14, BRIDGE_HALF_WIDTH * 2]}
-            />
-            {[-1, 1].map((side) => (
-              <group key={side} position-z={side * BRIDGE_HALF_WIDTH}>
-                <Box color="#8a5a3b" at={[0, 0.55, 0]} size={[step * 1.04, 0.1, 0.12]} />
-                {i % 4 === 0 && <Box color="#6b4226" at={[0, 0.1, 0]} size={[0.16, 1.2, 0.18]} />}
-              </group>
-            ))}
-          </group>
-        )
-      })}
-    </group>
+    <instancedMesh
+      ref={ref}
+      args={[undefined, undefined, parts.length]}
+      material={toon('#ffffff')}
+      position={[x, 0, z]}
+      rotation-y={Math.atan2(-uz, ux)}
+      castShadow
+      receiveShadow
+    >
+      <boxGeometry />
+    </instancedMesh>
   )
 }
 

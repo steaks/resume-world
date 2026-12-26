@@ -11,8 +11,6 @@ export const combat = {
   swinging: false,
   /** Counts swings, so that one swing hits each bug only once. */
   swing: 0,
-  /** How high the player has jumped. */
-  air: 0,
   /** How fast the player is walking. */
   vx: 0,
   vz: 0,
@@ -22,6 +20,9 @@ export const combat = {
   knockX: 0,
   knockZ: 0,
 }
+
+/** Ids of the bugs that have noticed the player and not lost interest. Written by Bugs.tsx. */
+export const hunters = new Set<string>()
 
 /** Whether the sword is hitting something of radius `r` at this spot. */
 export function swordHits(x: number, z: number, r: number) {

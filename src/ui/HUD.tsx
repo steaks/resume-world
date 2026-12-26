@@ -5,7 +5,9 @@ import { islands } from '../data/islands'
 import { landmarks } from '../data/landmarks'
 import { npcs } from '../data/npcs'
 import { CHESTS_PER_HEART, useGame } from '../store'
+import { Controls } from './Controls'
 import { Dialog } from './Dialog'
+import { KeyLessons } from './KeyLessons'
 import { Treasures } from './Treasures'
 import { IslandMap } from './IslandMap'
 import { ResumePage } from './ResumePage'
@@ -18,12 +20,12 @@ export function HUD() {
   const talk = useGame((s) => s.talk)
   const collected = useGame((s) => s.collected)
   const squashed = useGame((s) => s.squashed.length)
-  const knowsControls = useGame((s) => s.hasRun && s.hasAttacked && s.collected.length > 0)
   const touch = useGame((s) => s.touch)
   const hearts = useGame((s) => s.hearts)
   const maxHearts = useGame((s) => s.maxHearts)
   const hurtBy = useGame((s) => s.hurtBy)
   const toggleTreasures = useGame((s) => s.toggleTreasures)
+  const toggleControls = useGame((s) => s.toggleControls)
   const toggleMap = useGame((s) => s.toggleMap)
   const area = useGame((s) => s.area)
   const toast = useGame((s) => s.toast)
@@ -58,6 +60,11 @@ export function HUD() {
           </span>
         </div>
         <div className="corner">
+          {!touch && (
+            <button className="help" aria-label="Help" title="Help (?)" onClick={toggleControls}>
+              ?
+            </button>
+          )}
           <SoundButton />
           <ResumeLink label={touch ? 'Resume' : undefined} />
         </div>
@@ -82,16 +89,7 @@ export function HUD() {
           </button>
         </div>
       )}
-      {/* Touch controls explain themselves. */}
-      {phase === 'playing' && !touch && !nearby && !nearbyNpc && !knowsControls && (
-        <p className="hint">
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd> or <kbd>Arrows</kbd> to walk, <kbd>Shift</kbd> to run, <kbd>Space</kbd> to jump, <kbd>F</kbd> to
-          attack, <kbd>M</kbd> for map
-        </p>
-      )}
+      {phase === 'playing' && !touch && <KeyLessons hidden={!!(nearby || nearbyNpc)} />}
       {/* Hidden, not removed, by dialogs: putting it back would announce the island again. */}
       {area && (
         <p key={area} className="area" role="status" style={{ visibility: phase === 'playing' ? undefined : 'hidden' }}>
@@ -138,6 +136,11 @@ export function HUD() {
       {phase === 'treasures' && (
         <Dialog title="Treasures" className="treasures">
           <Treasures />
+        </Dialog>
+      )}
+      {phase === 'controls' && (
+        <Dialog title="Controls" className="keyList">
+          <Controls />
         </Dialog>
       )}
       {phase === 'fainted' && (

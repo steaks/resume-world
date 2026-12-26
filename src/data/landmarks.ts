@@ -14,10 +14,11 @@ export interface Landmark {
   section: string
 }
 
-const place = (island: string, x: number, z: number) => ({
+/** `yard` is the distance from the building's centre to its chest, which sits where the path ends. */
+const place = (island: string, x: number, z: number, yard = 5.4) => ({
   island,
   position: onIsland(island, x, z),
-  chest: onIsland(island, x, z + 5.4),
+  chest: onIsland(island, x, z + yard),
 })
 
 export const landmarks: Landmark[] = [
@@ -53,7 +54,7 @@ export const landmarks: Landmark[] = [
   {
     id: 'krunkite',
     name: 'Krunkite',
-    ...place('career', 0, -15),
+    ...place('career', 0, -12.4, 2.8),
     item: {
       name: 'Lens of Context',
       description: 'Hold it up to any news story to reveal what was left out.',

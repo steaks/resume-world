@@ -8,6 +8,7 @@ import type { Island } from '../data/islands'
 import { useGame } from '../store'
 import { bugBodies } from './bugBodies'
 import { createBug, stepBug, type Bug as BugState, type Mode } from './bugBrain'
+import { hunters } from './combat'
 import { labelTexture } from './labels'
 import { Ball, Post } from './shapes'
 import { toon } from './toon'
@@ -55,6 +56,8 @@ function Bug({ id, kind }: { id: string; kind: BugKind }) {
         if (call) playAt(call, position.x, position.z)
       }
     }
+    if (bug.mode === 'idle' || outcome === 'squashed') hunters.delete(id)
+    else hunters.add(id)
     if (bug.mode !== 'idle') raiseDanger()
     if (outcome === 'squashed') return squash(id)
     if (outcome > 0) hurt(outcome, kind.name)

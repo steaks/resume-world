@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import * as THREE from 'three'
 
 interface SignProps {
@@ -25,7 +25,7 @@ function useSignTexture({ text, width, height, pixels = 512 }: SignProps) {
     return { canvas, texture }
   }, [width, height, pixels])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let live = true
     const draw = () => {
       if (!live) return
@@ -51,26 +51,6 @@ function useSignTexture({ text, width, height, pixels = 512 }: SignProps) {
   }, [canvas, texture, text])
 
   return texture
-}
-
-/** How wide a board of this height must be for its words, with the same margin whatever they say. */
-export function useFittedWidth(text: string, height: number) {
-  const [width, setWidth] = useState(3)
-  useEffect(() => {
-    let live = true
-    const measure = () => {
-      if (!live) return
-      const ctx = document.createElement('canvas').getContext('2d')!
-      ctx.font = font(100)
-      setWidth((ctx.measureText(text).width / 100) * LETTERS * height + height * 0.7)
-    }
-    measure()
-    document.fonts.load(font(40)).then(measure, () => {})
-    return () => {
-      live = false
-    }
-  }, [text, height])
-  return width
 }
 
 /** A flat board with text painted on it. */

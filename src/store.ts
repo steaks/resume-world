@@ -10,7 +10,17 @@ import { land, playerPosition } from './game/world'
  * The finale shows once, after reading the last undiscovered place.
  */
 export type Phase =
-  'title' | 'playing' | 'fainted' | 'map' | 'treasures' | 'talking' | 'opening' | 'banner' | 'panel' | 'finale'
+  | 'title'
+  | 'playing'
+  | 'fainted'
+  | 'map'
+  | 'treasures'
+  | 'controls'
+  | 'talking'
+  | 'opening'
+  | 'banner'
+  | 'panel'
+  | 'finale'
 
 interface GameState {
   phase: Phase
@@ -33,12 +43,10 @@ interface GameState {
   finaleSeen: boolean
   /** Whether the open panel is a chest's first reading. */
   firstRead: boolean
-  /** With a keyboard, the controls stay on screen until the player has done both of these and opened a chest. */
+  /** What the player has done so far, and so no longer needs to be taught. */
+  hasWalked: boolean
   hasRun: boolean
   hasAttacked: boolean
-  /** On touch screens, whether the player has moved, and whether they have been shown the attack button. */
-  hasWalked: boolean
-  armed: boolean
   /** Whether to show touch controls instead of keys. */
   touch: boolean
   hearts: number
@@ -69,6 +77,7 @@ interface GameState {
   enterArea: (name: string) => void
   toggleMap: () => void
   toggleTreasures: () => void
+  toggleControls: () => void
   toggleSound: () => void
   close: () => void
 }
@@ -119,7 +128,6 @@ export const useGame = create<GameState>((set, get) => {
     hasRun: false,
     hasAttacked: false,
     hasWalked: false,
-    armed: false,
     touch: matchMedia('(pointer: coarse)').matches,
     hearts: STARTING_HEARTS,
     maxHearts: STARTING_HEARTS,
@@ -168,7 +176,7 @@ export const useGame = create<GameState>((set, get) => {
         land(get().startedOn)
         set({ phase: 'playing', hearts: get().maxHearts })
       } else if (phase === 'banner') set({ phase: 'panel' })
-      else if (phase === 'panel' || phase === 'finale' || phase === 'map' || phase === 'treasures') get().close()
+      else if (['panel', 'finale', 'map', 'treasures', 'controls'].includes(phase)) get().close()
       else if (phase === 'talking' && talk) {
         if (talk.index === talk.lines.length - 1) get().close()
         else set({ talk: { ...talk, index: talk.index + 1 } })
@@ -194,8 +202,6 @@ export const useGame = create<GameState>((set, get) => {
           phase: 'talking',
           talk: { npcId: npc.id, lines, index: 0 },
           met: met.includes(npc.id) ? met : [...met, npc.id],
-          // Pip mentions the sword.
-          armed: true,
         })
       }
     },
@@ -233,10 +239,16 @@ export const useGame = create<GameState>((set, get) => {
       else if (phase === 'treasures') set({ phase: 'playing' })
     },
 
+    toggleControls: () => {
+      const { phase } = get()
+      if (phase === 'playing') set({ phase: 'controls' })
+      else if (phase === 'controls') set({ phase: 'playing' })
+    },
+
     close: () => {
       const { phase, active, firstRead, collected, finaleSeen } = get()
       if (phase === 'talking') set({ phase: 'playing', talk: null })
-      if (phase === 'map' || phase === 'treasures') set({ phase: 'playing' })
+      if (phase === 'map' || phase === 'treasures' || phase === 'controls') set({ phase: 'playing' })
       if (phase === 'finale') set({ phase: 'playing' })
       if (phase !== 'panel') return
       if (get().browsing) return set({ phase: 'treasures', active: null, browsing: false })

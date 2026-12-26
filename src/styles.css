@@ -7,7 +7,10 @@
   color: var(--ink);
 }
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #a5e3f5; }
+html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #65c5e7; }
+/* The islands fade in once there is something to see. See Curtain in Scene.tsx. */
+.world { opacity: 0; }
+.drawn .world { opacity: 1; transition: opacity 0.6s; }
 h1, h2, p { margin: 0; }
 
 button, .resume {
@@ -102,22 +105,25 @@ kbd {
 .actions .sound { background: var(--paper); }
 @media (hover: hover) { .actions .sound:hover { background: var(--gold); } }
 
+.help { min-width: 54px; padding: 0; font-size: 1.5rem; font-weight: 700; }
+
+/* The list of keys */
+.panel.keyList { width: min(520px, 100%); }
+.keyList dl { margin: 14px 0 0; }
+.keyList dl div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; border-top: 2px solid #e4d5b5; }
+.keyList dt { font-weight: 600; }
+.keyList dd { display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap; }
+.keyList dd span { display: flex; gap: 4px; }
+.keyList dd kbd { min-width: 30px; margin: 0; padding: 2px 8px; font-size: 1em; text-align: center; }
+
 /* Messages */
-.prompt, .hint, .banner {
+.prompt, .banner {
   position: fixed;
   left: 50%;
   bottom: 6vh;
   transform: translateX(-50%);
 }
 .prompt { font-size: 1.2rem; }
-.hint {
-  width: max-content;
-  max-width: calc(100vw - 400px);
-  padding: 10px 18px;
-  background: var(--paper);
-  border-radius: 12px;
-  text-align: center;
-}
 .banner {
   width: min(560px, calc(100vw - 32px));
   padding: 22px;
@@ -133,7 +139,7 @@ kbd {
 .talk p { min-height: 2.8em; margin: 2px 0 4px; font-size: 1.2rem; line-height: 1.4; }
 .talk button { display: block; margin-left: auto; }
 
-.hint, .toast { pointer-events: none; }
+.toast { pointer-events: none; }
 .toast {
   position: fixed;
   top: 18vh;
@@ -164,6 +170,23 @@ kbd {
   animation: area 3.2s forwards;
 }
 @keyframes area { 0% { opacity: 0; } 12%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Keyboard lessons. The player's middle is just below the middle of the screen, whatever its size. */
+.keys { position: fixed; left: 50%; top: 53.5%; pointer-events: none; font-size: 1.25rem; font-weight: 600; animation: lesson 0.3s backwards; }
+.keys p { position: absolute; translate: -50% 0; top: 14vh; display: flex; align-items: center; gap: 8px; padding: 7px 16px; white-space: nowrap; background: var(--paper); border: 3px solid var(--edge); border-radius: 14px; }
+.keys kbd { margin: 0; font-size: 1em; border-width: 3px; border-radius: 9px; box-shadow: 0 4px 0 var(--edge); }
+.keys.walk > kbd { position: absolute; display: grid; place-items: center; width: 50px; height: 50px; margin: -25px; font-size: 1.5rem; animation: tap 3.2s infinite; }
+.keys.walk > :nth-child(1) { top: -15vh; }
+.keys.walk > :nth-child(2) { left: -12vh; animation-delay: 0.8s; }
+.keys.walk > :nth-child(3) { top: 12vh; animation-delay: 1.6s; }
+.keys.walk > :nth-child(4) { left: 12vh; animation-delay: 2.4s; }
+.keys.walk p { top: calc(12vh + 40px); font-size: 1.1rem; }
+.keys.walk svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.keys.walk span { display: flex; gap: 4px; }
+.keys .press { padding: 3px 14px; animation: tap 1s infinite; }
+.keys.attack p { font-size: 1.5rem; }
+@keyframes tap { 0%, 30%, to { translate: 0 0; } 8%, 20% { translate: 0 4px; background: var(--gold); box-shadow: 0 0 0 var(--edge); } }
+@media (prefers-reduced-motion: reduce) { .keys, .keys kbd { animation: none !important; } }
 
 /* Dialogs */
 .backdrop {
@@ -339,20 +362,22 @@ kbd {
 /* Lessons. See useLesson.ts. */
 .lesson { position: absolute; bottom: calc(var(--bottom) + 138px); padding: 5px 14px; font-weight: 600; white-space: nowrap; pointer-events: none; background: #fff; border: 3px solid #59616b; border-radius: 12px; animation: lesson 0.3s backwards; }
 .lesson.left { left: var(--left); }
-.lesson.right { right: calc(var(--right) + 58px); bottom: calc(var(--bottom) + 126px); translate: 50%; }
+.lesson.right { right: var(--right); bottom: calc(var(--bottom) + 126px); }
 .teach-walk:not([data-held]) .ball { animation: rock 1.8s ease-in-out infinite; }
 .teach-walk:not([data-held]) .shaft { rotate: -90deg; animation: reach 1.8s ease-in-out infinite; }
-.stick .thumb { position: absolute; left: 50%; top: 8px; width: 46px; margin-left: -23px; overflow: visible; rotate: 24deg; transform-origin: 50% 20px; -webkit-mask-image: linear-gradient(#000 45%, transparent 95%); mask-image: linear-gradient(#000 45%, transparent 95%); fill: rgb(255 255 255 / 0.85); stroke: #59616b; stroke-width: 4; opacity: 1; }
+.controls .thumb { position: absolute; left: 50%; top: 50%; width: 52px; margin: -26px 0 0 -26px; overflow: visible; pointer-events: none; transform-origin: 50% 26px; fill: rgb(255 255 255 / 0.88); stroke: #59616b; stroke-width: 4; opacity: 1; }
+.stick .thumb { rotate: 42deg; translate: -4px 4px; }
+.controls .attack .thumb { rotate: -42deg; translate: 26px 26px; }
+.attack.teach .thumb { animation: press 0.9s ease-in-out infinite; }
 .stick[data-held] .thumb { display: none; }
 .teach-run::before { animation: glow 0.9s ease-in-out infinite alternate; }
-.controls .attack { animation: arrive 0.4s backwards; }
-.controls .attack.teach { animation: arrive 0.4s backwards, glow 0.9s 0.4s ease-in-out infinite alternate; }
+.controls .attack.teach { animation: glow 0.9s ease-in-out infinite alternate; }
 @keyframes rock { 0%, 15%, 85%, to { translate: 0 0; } 45%, 60% { translate: 0 -36px; } }
 @keyframes reach { 0%, 15%, 85%, to { width: 0; } 45%, 60% { width: 36px; } }
 @keyframes glow { to { border-color: var(--gold); box-shadow: 0 0 0 7px rgb(255 210 63 / 0.6); } }
-@keyframes arrive { from { opacity: 0; scale: 0.3; } 65% { scale: 1.15; } }
+@keyframes press { 0%, 30%, to { translate: 34px 34px; } 60%, 75% { translate: 16px 16px; } }
 @keyframes lesson { from { opacity: 0; scale: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .controls :is(.ball, .shaft, .attack, .lesson), .stick::before { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .controls :is(.ball, .shaft, .attack, .thumb, .lesson), .stick::before { animation: none !important; } }
 .controls svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .attack svg { width: 70%; stroke: #3d444d; stroke-width: 3.5; }
 .attack .blade { fill: #aeb8c2; }

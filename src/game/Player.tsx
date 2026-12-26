@@ -5,7 +5,7 @@ import { play } from '../audio'
 import { useGame } from '../store'
 import { dampAngle } from './angles'
 import { combat, HURT_SECONDS } from './combat'
-import { isRunning, moveAxis, takeJump, takeSwing } from './input'
+import { isRunning, moveAxis, takeSwing } from './input'
 import { inPuddle } from './puddles'
 import {
   floorHeight,
@@ -25,8 +25,6 @@ const RUN_SPEED = 8
 const PUDDLE_DRAG = 0.7
 /** Seconds of wading that cost a heart. Long enough to dash through one puddle unharmed. */
 const SOAK_SECONDS = 0.5
-const JUMP_SPEED = 6.5
-const GRAVITY = 20
 const SWING_SECONDS = 0.24
 const SWING_COOLDOWN = 0.1
 
@@ -55,8 +53,6 @@ export function Player() {
     fall: 0,
     vx: 0,
     vz: 0,
-    vy: 0,
-    air: 0,
     heading: Math.PI,
     stride: 0,
     lift: 0,
@@ -71,7 +67,7 @@ export function Player() {
 
     const axis = phase === 'playing' ? moveAxis() : { x: 0, z: 0 }
     if (!hasRun && isRunning() && (axis.x || axis.z)) useGame.setState({ hasRun: true })
-    const stuck = m.air === 0 && inPuddle(position.x, position.z)
+    const stuck = inPuddle(position.x, position.z)
     const top = (isRunning() ? RUN_SPEED : WALK_SPEED) * (stuck ? PUDDLE_DRAG : 1)
     m.vx = damp(m.vx, axis.x * top, 12, dt)
     m.vz = damp(m.vz, axis.z * top, 12, dt)
@@ -90,16 +86,6 @@ export function Player() {
       hurt(1, 'Memory Leak')
     }
 
-    const jump = takeJump()
-    if (jump && m.air === 0) {
-      m.vy = JUMP_SPEED
-      play('jump')
-    }
-    const falling = m.air > 0
-    m.vy -= GRAVITY * dt
-    m.air = Math.max(0, m.air + m.vy * dt)
-    if (m.air === 0) m.vy = 0
-    if (falling && m.air === 0) play('land')
     position.y = floorHeight(position.x, position.z)
 
     const showing = phase === 'opening' || phase === 'banner'
@@ -119,13 +105,12 @@ export function Player() {
     const swinging = m.swing < SWING_SECONDS && phase === 'playing'
     combat.swinging = swinging
     combat.heading = m.heading
-    combat.air = m.air
     combat.vx = m.vx
     combat.vz = m.vz
 
     // Blink while recovering from a bump.
     root.current.visible = combat.hurt === 0 || phase === 'fainted' || Math.floor(combat.hurt * 12) % 2 === 0
-    root.current.position.set(position.x, position.y + m.air, position.z)
+    root.current.position.set(position.x, position.y, position.z)
     root.current.rotation.y = m.heading
     m.fall = phase === 'fainted' ? damp(m.fall, 1, 6, dt) : 0
     root.current.rotation.x = (-Math.PI / 2) * m.fall
@@ -136,8 +121,8 @@ export function Player() {
     const effort = Math.min(speed / WALK_SPEED, 1.4)
     const steps = Math.floor(m.stride / Math.PI)
     m.stride += speed * dt * 2.1
-    if (m.air === 0 && speed > 1 && Math.floor(m.stride / Math.PI) > steps) play(stuck ? 'squelch' : footing())
-    const swing = m.air > 0 ? 0.7 : Math.sin(m.stride) * 0.75 * effort
+    if (speed > 1 && Math.floor(m.stride / Math.PI) > steps) play(stuck ? 'squelch' : footing())
+    const swing = Math.sin(m.stride) * 0.75 * effort
     const idle = Math.sin(clock.elapsedTime * 2.2) * 0.02
     body.current.position.y = Math.abs(Math.sin(m.stride)) * 0.08 * effort + idle
     body.current.rotation.x = 0.1 * effort

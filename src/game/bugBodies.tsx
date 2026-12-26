@@ -321,19 +321,19 @@ function MemoryLeak({ bug }: BodyProps) {
   })
   return (
     <group ref={blob}>
-      <Ball color="#2c9c8f" r={0.46} at={[0, 0.4, 0]} scale={[1, 0.95, 1]} />
-      <Ball color="#2c9c8f" r={0.52} at={[0, 0.12, 0]} scale={[1.05, 0.28, 1.05]} />
-      <Post color="#2c9c8f" at={[0, 0.88, 0]} r={0.16} top={0.01} h={0.26} />
-      <Ball color="#8fe3d5" r={0.1} at={[-0.2, 0.68, 0.24]} scale={[1.2, 0.8, 0.6]} />
+      <Ball color="#c23d08" r={0.46} at={[0, 0.4, 0]} scale={[1, 0.95, 1]} />
+      <Ball color="#c23d08" r={0.52} at={[0, 0.12, 0]} scale={[1.05, 0.28, 1.05]} />
+      <Post color="#c23d08" at={[0, 0.88, 0]} r={0.16} top={0.01} h={0.26} />
+      <Ball color="#ffd9a0" r={0.1} at={[-0.2, 0.68, 0.24]} scale={[1.2, 0.8, 0.6]} />
       {[
         [0.36, 0.42, 0.16],
         [-0.38, 0.3, -0.08],
         [0.12, 0.5, -0.4],
       ].map(([x, y, z]) => (
-        <Ball key={x} color="#7ad6c6" r={0.09} at={[x, y, z]} />
+        <Ball key={x} color="#ffb21f" r={0.09} at={[x, y, z]} />
       ))}
       <Eyes y={0.48} z={0.4} gap={0.15} r={0.12} />
-      <Ball color="#17544d" r={0.12} at={[0, 0.25, 0.42]} scale={[1.3, 0.5, 0.4]} />
+      <Ball color="#3d0d02" r={0.12} at={[0, 0.25, 0.42]} scale={[1.3, 0.5, 0.4]} />
     </group>
   )
 }

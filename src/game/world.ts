@@ -25,8 +25,8 @@ interface Signpost {
   width?: number
   /** Height of each line. */
   tall?: number
-  /** Shrinks the boards to the width of their words. `width` is then only the space to keep clear. */
-  fit?: boolean
+  /** Stands on a foot at each end, instead of one in the middle. */
+  wide?: boolean
 }
 
 const guideposts: Signpost[] = [
@@ -95,8 +95,8 @@ export const bridges = bridgeLinks.map(([fromId, toId]) => {
   const start = landing(from, ux, uz)
   const end = distance - landing(to, -ux, -uz)
   return {
-    from: from.shortName,
-    to: to.shortName,
+    from,
+    to,
     x: from.x + ux * start,
     z: from.z + uz * start,
     ux,
@@ -236,21 +236,26 @@ export function pathDistance(x: number, z: number) {
   return nearest
 }
 
-/** Beside the path just before each end of each bridge, saying where it leads. */
-const bridgeSigns: Signpost[] = bridges.flatMap((b) =>
+/** Right beside each end of each bridge, saying where it leads. The edge of the board lines up with the end of the deck. */
+const bridgeSigns = bridges.flatMap((b) =>
   [
-    { end: 0, inward: -1, name: b.to },
-    { end: b.length, inward: 1, name: b.from },
-  ].map(({ end, inward, name }) => {
-    const x = b.x + b.ux * (end + inward * 2.7)
-    let z = b.z + b.uz * (end + inward * 2.7)
-    // On the far side of the path, so that it never hides the player.
-    while (pathDistance(x, z) < PATH_HALF_WIDTH + 0.55 || z > b.z) z -= 0.1
-    return { x, z, lines: [b.ux * inward < 0 ? `${name} →` : `← ${name}`], width: 4.6, tall: 0.86, fit: true }
+    { end: 0, inward: -1, island: b.to },
+    { end: b.length, inward: 1, island: b.from },
+  ].map(({ end, inward, island }) => {
+    const side = Math.sign(b.ux * inward)
+    return {
+      x: b.x + b.ux * end + (side * island.signWidth) / 2,
+      // Behind the bridge, so that it never hides the player.
+      z: b.z + b.uz * end - BRIDGE_HALF_WIDTH - 0.8,
+      lines: [side < 0 ? `${island.shortName} →` : `← ${island.shortName}`],
+      width: island.signWidth,
+      tall: 0.86,
+      wide: true,
+    }
   }),
 )
 
-export const signposts = [...guideposts, ...bridgeSigns]
+export const signposts: Signpost[] = [...guideposts, ...bridgeSigns]
 
 export const chestDistance = (x: number, z: number) =>
   Math.min(...landmarks.map((l) => Math.hypot(x - l.chest[0], z - l.chest[1])))
@@ -367,10 +372,7 @@ export const bugPositions = new Map(placeBugs().map((spot, i) => [bugs[i].id, sp
  * there are no gaps to squeeze into; the main building goes last so that its walls always win.
  */
 const solids: Record<string, Collider[]> = {
-  krunkite: [
-    { x: -3.4, z: 1.8, r: 0.6 },
-    { x: 0, z: -0.6, halfW: 2.65, halfD: 0.6 },
-  ],
+  krunkite: [{ x: 0, z: -0.6, halfW: 2.65, halfD: 0.6 }],
   datasembly: [
     { x: -3.6, z: 1.3, halfW: 1.8, halfD: 0.7 },
     { x: 0, z: 0, halfW: 4, halfD: 2.2 },
@@ -414,7 +416,8 @@ const solids: Record<string, Collider[]> = {
 const colliders: Collider[] = [
   ...trees.map((t) => ({ x: t.x, z: t.z, r: 0.4 * t.scale })),
   ...rocks.map((t) => ({ x: t.x, z: t.z, r: 0.6 * t.scale })),
-  ...signposts.map((s) => ({ x: s.x, z: s.z, r: 0.25 })),
+  ...guideposts.map((s) => ({ x: s.x, z: s.z, r: 0.25 })),
+  ...bridgeSigns.map((s) => ({ x: s.x, z: s.z, halfW: s.width / 2, halfD: 0.15 })),
   ...boards.map((b) => ({ x: b.x, z: b.z, halfW: 2.7, halfD: 0.2 })),
   ...landmarks.flatMap((l) => solids[l.id].map((c) => ({ ...c, x: c.x + l.position[0], z: c.z + l.position[1] }))),
   ...landmarks.map((l) => ({ x: l.chest[0], z: l.chest[1], halfW: 0.6, halfD: 0.42 })),

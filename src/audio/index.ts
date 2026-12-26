@@ -112,7 +112,7 @@ function tick() {
   }
 
   const glide = (param: AudioParam, value: number, seconds: number) => param.setTargetAtTime(value, now, seconds)
-  const reading = phase === 'panel' || phase === 'map' || phase === 'treasures' || phase === 'talking'
+  const reading = ['panel', 'map', 'treasures', 'controls', 'talking'].includes(phase)
   // Fanfares get the stage to themselves.
   const hushed = phase === 'opening' || phase === 'banner' || phase === 'fainted' || phase === 'finale'
   glide(mixer.musicLevel.gain, hushed ? 0.1 : reading ? 0.26 : 0.42, 0.25)

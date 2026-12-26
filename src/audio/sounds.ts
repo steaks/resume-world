@@ -29,11 +29,6 @@ const sounds = {
     hiss(m, out, { at, seconds: 0.03, level: 0.06, from: 900 })
   },
   squelch: (m, out, at) => tone(m, out, { at, from: 180 * vary(0.3), to: 420, seconds: 0.11, level: 0.16 }),
-  jump: (m, out, at) => tone(m, out, { at, from: 260, to: 560, seconds: 0.16, level: 0.16, type: 'triangle' }),
-  land: (m, out, at) => {
-    tone(m, out, { at, from: 150, to: 60, seconds: 0.1, level: 0.24 })
-    hiss(m, out, { at, seconds: 0.07, level: 0.08, from: 800 })
-  },
 
   // Fighting
   swing: (m, out, at) =>

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../store'
 import { puddles, puddleSize } from './puddles'
-import { floorHeight } from './world'
+import { floorHeight, playerPosition } from './world'
 
 /** The mesh reaches past the puddle itself to leave room for bulges and stray drops. */
 const REACH = 1.7
@@ -41,11 +41,24 @@ const vertexShader = /* glsl */ `
   }
 `
 
+/** The colours of the goo. The bug in bugBodies.tsx matches. */
+const colors = Object.entries({
+  OUTLINE: '#2a0a02',
+  DEEP: '#5a1503',
+  SHALLOW: '#a32c04',
+  EDGE: '#ffb21f',
+  BUBBLE: '#ff7a1a',
+  SHINE: '#fff0c2',
+  BURNING: '#fff2a0',
+}).map(([name, hex]) => `const vec3 ${name} = vec3(${new THREE.Color(hex).toArray().map((n) => n.toFixed(4))});`)
+
 const fragmentShader = /* glsl */ `
+  ${colors.join('\n  ')}
   uniform float seed;
   uniform float size;
   uniform float time;
   uniform float rim;
+  uniform float heat;
   varying vec2 vSpot;
 
   float random(float n) { return fract(sin(n * 91.7 + seed * 437.3) * 4375.85); }
@@ -73,19 +86,33 @@ const fragmentShader = /* glsl */ `
     vec2 p = vSpot / max(size, 0.001);
     float d = inside(p);
     if (d < (rim > 0.5 ? 0.0 : 0.075)) discard;
+    vec3 hot = mix(EDGE, BURNING, heat);
     if (rim > 0.5) {
-      gl_FragColor = vec4(0.09, 0.42, 0.40, 1.0);
+      gl_FragColor = vec4(OUTLINE, 1.0);
     } else {
-      vec3 color = mix(vec3(0.24, 0.72, 0.68), vec3(0.15, 0.58, 0.57), smoothstep(0.15, 0.75, d));
-      // Rings from a drip landing now and then.
-      float beat = fract(time * 0.45 + random(20.0));
-      vec2 drip = (vec2(random(21.0), random(22.0)) - 0.5) * 0.6;
-      float ripple = step(abs(length(p - drip) - beat * 0.75), 0.022) * (1.0 - beat);
-      color = mix(color, vec3(0.75, 0.96, 0.93), ripple * 0.8);
-      // The sky, caught along the far edge and in one little spot.
-      float shine = step(0.13, d) * step(d, 0.21) * step(0.35, dot(normalize(p), normalize(vec2(-0.6, -0.8))) - 0.45);
-      shine = max(shine, step(length((p - vec2(0.3, 0.28)) * vec2(1.0, 1.7)), 0.1));
-      color = mix(color, vec3(1.0), shine * 0.8);
+      // Glows at the edge, and further in while it burns someone.
+      float pulse = 0.5 + 0.5 * sin(time * 3.0 + seed * 6.28);
+      float glow = 0.14 + 0.04 * pulse + heat * (0.14 + 0.1 * sin(time * 16.0));
+      vec3 color = mix(SHALLOW, DEEP, smoothstep(0.2, 0.7, d));
+      color = mix(color, hot, step(d, glow));
+      // Bubbles swell up, burst, and start again somewhere else.
+      for (int i = 0; i < 6; i++) {
+        float n = float(i) * 5.0 + 30.0;
+        float clock = time * (0.5 + 0.4 * random(n)) + random(n + 1.0);
+        float beat = fract(clock);
+        float turn = floor(clock) * 0.37;
+        float angle = random(n + 2.0 + turn) * 6.28;
+        vec2 q = p - vec2(cos(angle), sin(angle)) * 0.62 * sqrt(random(n + 3.0 + turn));
+        float r = (0.09 + 0.09 * random(n + 4.0 + turn)) * smoothstep(0.0, 0.7, beat);
+        float away = length(q);
+        if (beat < 0.8) {
+          color = mix(color, OUTLINE, step(away, r + 0.025) * step(0.05, beat));
+          color = mix(color, BUBBLE, step(away, r));
+          color = mix(color, SHINE, step(length(q + r * vec2(0.35, 0.4)), r * 0.28));
+        } else {
+          color = mix(color, hot, step(abs(away - r - (beat - 0.8) * 0.5), 0.02));
+        }
+      }
       gl_FragColor = vec4(color, 1.0);
     }
     #include <colorspace_fragment>
@@ -97,7 +124,7 @@ export function Puddles() {
 }
 
 /**
- * Drawn twice: every puddle's dark rim, then every puddle's water. Where puddles overlap, the water
+ * Drawn twice: every puddle's dark rim, then every puddle's goo. Where puddles overlap, the goo
  * covers the rims, so they run together into one.
  */
 function Puddle({ puddle }: { puddle: (typeof puddles)[number] }) {
@@ -109,7 +136,13 @@ function Puddle({ puddle }: { puddle: (typeof puddles)[number] }) {
       [1, 0].map(
         (rim) =>
           new THREE.ShaderMaterial({
-            uniforms: { seed: { value: 0 }, size: { value: 0 }, time: { value: 0 }, rim: { value: rim } },
+            uniforms: {
+              seed: { value: 0 },
+              size: { value: 0 },
+              time: { value: 0 },
+              rim: { value: rim },
+              heat: { value: 0 },
+            },
             vertexShader,
             fragmentShader,
             transparent: true,
@@ -139,7 +172,9 @@ function Puddle({ puddle }: { puddle: (typeof puddles)[number] }) {
       position.needsUpdate = true
       geometry.computeBoundingSphere()
     }
+    const burning = Math.hypot(playerPosition.x - puddle.x, playerPosition.z - puddle.z) < size
     for (const { uniforms } of materials) {
+      uniforms.heat.value = THREE.MathUtils.damp(uniforms.heat.value, burning ? 1 : 0, 10, dt)
       uniforms.seed.value = puddle.seed
       uniforms.size.value = size / puddle.r
       uniforms.time.value = clock.elapsedTime

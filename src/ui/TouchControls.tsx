@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { queueSwing, setStick } from '../game/input'
-import { useGame } from '../store'
 import { useLesson } from './useLesson'
 
 /** How far the ball travels, in pixels. */
@@ -14,7 +13,6 @@ const SLOWEST = 0.4
 /** A thumbstick for the left thumb, and a button to attack for the right. */
 export function TouchControls() {
   const lesson = useLesson()
-  const armed = useGame((s) => s.armed || s.hasAttacked)
   const layer = useRef<HTMLDivElement>(null)
   const stick = useRef<HTMLDivElement>(null)
   const ball = useRef<HTMLElement>(null)
@@ -93,44 +91,50 @@ export function TouchControls() {
         </svg>
         <i ref={shaft} className="shaft" />
         <i ref={ball} className="ball">
-          {lesson === 'walk' && (
-            <svg className="thumb" viewBox="0 0 60 150" aria-hidden="true">
-              <path d="M4 150 8 34a22 22 0 0 1 44 0l4 116" />
-              <path d="M19 34a11 13 0 0 1 22 0v8a11 9 0 0 1-22 0z" />
-            </svg>
-          )}
+          {lesson === 'walk' && <Thumb />}
         </i>
       </div>
       {(lesson === 'walk' || lesson === 'run') && (
         <p key={lesson} className="lesson left" role="status">
-          {lesson === 'walk' ? 'Push to walk' : 'Push further to run'}
+          {lesson === 'walk' ? 'Left thumb to walk' : 'Push further to run'}
         </p>
       )}
       {lesson === 'attack' && (
         <p className="lesson right" role="status">
-          Attack!
+          Right thumb to attack
         </p>
       )}
       {/* Acts on press: a second finger never produces a click. */}
-      {armed && (
-        <button
-          className={lesson === 'attack' ? 'attack teach' : 'attack'}
-          aria-label="Attack"
-          onPointerDown={(e) => {
-            e.currentTarget.dataset.pressed = ''
-            queueSwing()
-          }}
-          onPointerUp={lift}
-          onPointerCancel={lift}
-        >
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path className="blade" d="M43 5 41 17 22 36 12 26 31 7z" />
-            <path className="shine" d="M37 11 19 29" />
-            <path className="grip" d="m14 34-7 7" />
-            <path className="guard" d="m8 24 16 16" />
-          </svg>
-        </button>
-      )}
+
+      <button
+        className={lesson === 'attack' ? 'attack teach' : 'attack'}
+        aria-label="Attack"
+        onPointerDown={(e) => {
+          e.currentTarget.dataset.pressed = ''
+          queueSwing()
+        }}
+        onPointerUp={lift}
+        onPointerCancel={lift}
+      >
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path className="blade" d="M43 5 41 17 22 36 12 26 31 7z" />
+          <path className="shine" d="M37 11 19 29" />
+          <path className="grip" d="m14 34-7 7" />
+          <path className="guard" d="m8 24 16 16" />
+        </svg>
+        {/* Rests here from the start, to show that this takes two hands. */}
+        {(lesson === 'walk' || lesson === 'attack') && <Thumb />}
+      </button>
     </div>
+  )
+}
+
+/** A ghost of the thumb to use, reaching in from its corner of the screen. It is drawn upright, and turned in styles.css. */
+function Thumb() {
+  return (
+    <svg className="thumb" viewBox="0 0 60 190" aria-hidden="true">
+      <path d="M2 200 8 34a22 22 0 0 1 44 0l6 166" />
+      <path d="M19 32a11 13 0 0 1 22 0v8a11 9 0 0 1-22 0z" />
+    </svg>
   )
 }

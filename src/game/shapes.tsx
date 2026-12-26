@@ -8,9 +8,13 @@ interface ShapeProps {
   color: string
 }
 
+/** Parts smaller than this cast no shadow of their own: it would be lost in the shadow of what they are attached to. */
+const SMALLEST_SHADOW = 0.3
+const casts = (...lengths: number[]) => Math.max(...lengths) >= SMALLEST_SHADOW
+
 export function Box({ at, rotate, color, size }: ShapeProps & { size: Vec3 }) {
   return (
-    <mesh material={toon(color)} position={at} rotation={rotate} castShadow receiveShadow>
+    <mesh material={toon(color)} position={at} rotation={rotate} castShadow={casts(...size)} receiveShadow>
       <boxGeometry args={size} />
     </mesh>
   )
@@ -27,7 +31,7 @@ export function Post({
   sides = 12,
 }: ShapeProps & { r: number; h: number; top?: number; sides?: number }) {
   return (
-    <mesh material={toon(color)} position={at} rotation={rotate} castShadow receiveShadow>
+    <mesh material={toon(color)} position={at} rotation={rotate} castShadow={casts(h, r * 2, top * 2)} receiveShadow>
       <cylinderGeometry args={[top, r, h, sides]} />
     </mesh>
   )
@@ -35,7 +39,13 @@ export function Post({
 
 export function Ball({ at, color, r, scale }: ShapeProps & { r: number; scale?: Vec3 }) {
   return (
-    <mesh material={toon(color)} position={at} scale={scale} castShadow receiveShadow>
+    <mesh
+      material={toon(color)}
+      position={at}
+      scale={scale}
+      castShadow={casts(r * 2 * Math.max(...(scale ?? [1])))}
+      receiveShadow
+    >
       <sphereGeometry args={[r, 20, 14]} />
     </mesh>
   )
@@ -52,7 +62,7 @@ export function Dome({ at, color, r }: ShapeProps & { r: number }) {
 
 export function Ring({ at, rotate, color, r, tube }: ShapeProps & { r: number; tube: number }) {
   return (
-    <mesh material={toon(color)} position={at} rotation={rotate} castShadow>
+    <mesh material={toon(color)} position={at} rotation={rotate} castShadow={casts(r * 2)}>
       <torusGeometry args={[r, tube, 8, 24]} />
     </mesh>
   )
