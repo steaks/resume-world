@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import resumeUrl from '../../resources/resume.pdf?url'
 import { bugs } from '../data/bugs'
 import { islands } from '../data/islands'
@@ -87,8 +88,9 @@ export function HUD() {
           attack, <kbd>M</kbd> for map
         </p>
       )}
-      {phase === 'playing' && area && (
-        <p key={area} className="area" role="status">
+      {/* Hidden, not removed, by dialogs: putting it back would announce the island again. */}
+      {area && (
+        <p key={area} className="area" role="status" style={{ visibility: phase === 'playing' ? undefined : 'hidden' }}>
           {area}
         </p>
       )}
@@ -182,26 +184,41 @@ function SoundButton() {
   )
 }
 
-function ResumeLink() {
+export function ResumeLink() {
   return (
-    <a className="resume" href={resumeUrl} target="_blank" rel="noreferrer">
+    <a
+      className="resume"
+      href={resumeUrl}
+      target="_blank"
+      rel="noreferrer"
+      // Hand Space and Enter back to the game.
+      onClick={(e) => e.currentTarget.blur()}
+    >
       Just show me the resume
     </a>
+  )
+}
+
+export function Intro({ children }: { children: ReactNode }) {
+  return (
+    <main className="title">
+      <h1>Steven Wexler</h1>
+      <p>Hands-on engineer building AI products.</p>
+      {children}
+    </main>
   )
 }
 
 function Title() {
   const start = useGame((s) => s.start)
   return (
-    <main className="title">
-      <h1>Steven Wexler</h1>
-      <p>Hands-on engineer building AI products.</p>
+    <Intro>
       <div className="actions">
         <button onClick={() => start()}>Start exploring</button>
         <ResumeLink />
         <SoundButton />
       </div>
-    </main>
+    </Intro>
   )
 }
 

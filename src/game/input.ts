@@ -1,10 +1,13 @@
-import { useGame } from '../store'
+import { useGame, type Phase } from '../store'
 
 const held = new Set<string>()
 let jumpQueued = false
 let swingQueued = false
 
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']
+
+/** Phases that show a dialog which may need scrolling. */
+const SCROLLING: Phase[] = ['panel', 'finale', 'map', 'treasures']
 
 const down = (...codes: string[]) => (codes.some((c) => held.has(c)) ? 1 : 0)
 
@@ -32,6 +35,8 @@ export function takeSwing() {
 
 export function listenForInput() {
   const onKeyDown = (e: KeyboardEvent) => {
+    // Macs do not say when a key is let go while Cmd is down, so assume that they all were.
+    if (e.key === 'Meta') held.clear()
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const { phase, interact, close, toggleMap, toggleTreasures, toggleSound, start } = useGame.getState()
 
@@ -39,9 +44,8 @@ export function listenForInput() {
     const onControl = e.target instanceof Element && e.target.closest('a, button')
     if (onControl && (e.code === 'Enter' || e.code === 'Space')) return
 
-    // Arrows and space scroll the resume, but must not scroll the page during play.
-    if (phase !== 'panel' && phase !== 'finale' && (e.code.startsWith('Arrow') || e.code === 'Space'))
-      e.preventDefault()
+    // Arrows and space scroll the dialogs, but must not scroll the page during play.
+    if (!SCROLLING.includes(phase) && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault()
 
     held.add(e.code)
     if (e.repeat) return
@@ -54,7 +58,7 @@ export function listenForInput() {
     else if (e.code === 'Space' && phase === 'playing') jumpQueued = true
     else if (e.code === 'KeyF' && phase === 'playing') swingQueued = true
   }
-  const onKeyUp = (e: KeyboardEvent) => held.delete(e.code)
+  const onKeyUp = (e: KeyboardEvent) => (e.key === 'Meta' ? held.clear() : held.delete(e.code))
   const release = () => held.clear()
 
   window.addEventListener('keydown', onKeyDown)

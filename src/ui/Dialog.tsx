@@ -13,20 +13,20 @@ interface DialogProps {
 export function Dialog({ title, dates, closeLabel = 'Close', className = '', children }: DialogProps) {
   const close = useGame((s) => s.close)
   const closeButton = useRef<HTMLButtonElement>(null)
+  /** Selecting text can end outside the card. That must not count as clicking there. */
+  const pressedOutside = useRef(false)
   useEffect(() => {
     const button = closeButton.current!
     if (!button.closest('section')!.contains(document.activeElement)) button.focus({ preventScroll: true })
   }, [])
 
   return (
-    <div className="backdrop" onClick={close}>
-      <section
-        className={`panel ${className}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="panel-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div
+      className="backdrop"
+      onPointerDown={(e) => (pressedOutside.current = e.target === e.currentTarget)}
+      onClick={(e) => e.target === e.currentTarget && pressedOutside.current && close()}
+    >
+      <section className={`panel ${className}`} role="dialog" aria-modal="true" aria-labelledby="panel-title">
         <header>
           <div>
             <h2 id="panel-title">{title}</h2>

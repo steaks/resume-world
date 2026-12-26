@@ -18,9 +18,19 @@ let step = 0
 let nextStep = 0
 let tune = tunes.career
 let nextBird = 0
+/** Pending while the browser starts the audio up, which takes a moment. */
+let waking: Promise<void> | null = null
+/** Seconds a sound may wait for that. Any later and it would no longer make sense. */
+const PATIENCE = 1
 
 export function play(name: SoundName, size?: number) {
   if (mixer && context?.state === 'running') makeSound(mixer, name, context.currentTime, size)
+  else if (waking) {
+    const asked = performance.now()
+    void waking.then(() => {
+      if (performance.now() - asked < PATIENCE * 1000) play(name, size)
+    })
+  }
 }
 
 /** Plays something that is happening at a spot in the world, quieter with distance. */
@@ -44,7 +54,15 @@ function wake() {
     nextStep = context.currentTime + 0.6
     nextBird = context.currentTime + 6
   }
-  if (!document.hidden) void context.resume()
+  if (document.hidden || context.state === 'running') return
+  const started = context.resume().then(
+    () => {
+      if (waking === started) waking = null
+    },
+    // The page is going away.
+    () => {},
+  )
+  waking = started
 }
 
 /** The sea: noise that swells and fades. Its loudness follows the distance to the shore. */
@@ -133,7 +151,10 @@ export function startAudio() {
   const unsubscribe = useGame.subscribe((s, before) => {
     if (s.sound !== before.sound) {
       if (s.sound) wake()
-      else void context?.suspend()
+      else {
+        waking = null
+        void context?.suspend()
+      }
     }
     if (s.phase !== before.phase) {
       const name = entering[s.phase]
@@ -161,6 +182,6 @@ export function startAudio() {
     window.removeEventListener('keydown', wake, true)
     document.removeEventListener('visibilitychange', onVisibility)
     void context?.close()
-    context = mixer = waves = null
+    context = mixer = waves = waking = null
   }
 }

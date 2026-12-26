@@ -124,7 +124,7 @@ function Puddle({ puddle }: { puddle: (typeof puddles)[number] }) {
   )
 
   useFrame(({ clock }, dt) => {
-    if (useGame.getState().phase === 'playing') puddle.age += dt
+    if (useGame.getState().phase === 'playing') puddle.age += Math.min(dt, 0.05)
     const size = puddleSize(puddle)
     group.current!.visible = size > 0
     if (size === 0) return

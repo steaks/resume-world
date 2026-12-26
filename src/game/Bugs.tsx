@@ -177,7 +177,8 @@ function HeartDrop({ at }: { at: THREE.Vector3 }) {
     if (!heart.current) return
     const { phase, hearts, maxHearts, heal } = useGame.getState()
     if (phase !== 'playing') return
-    age.current += dt
+    // The first frame after a while in another tab is a very long one.
+    age.current += Math.min(dt, 0.05)
     const pop = Math.min(1, age.current / HEART_POP)
     heart.current.position.y = 0.7 * pop + Math.sin(pop * Math.PI) * 1.6 + Math.sin(clock.elapsedTime * 4) * 0.08
     heart.current.scale.setScalar(1.7 * Math.min(1, pop * 3))
@@ -216,7 +217,8 @@ function Squashed({ kind, at }: { kind: BugKind; at: THREE.Vector3 }) {
 
   useFrame((_, dt) => {
     if (done || !label.current || !puff.current) return
-    age.current += dt
+    // The first frame after a while in another tab is a very long one.
+    age.current += Math.min(dt, 0.05)
     const p = Math.min(1, age.current / PUFF_SECONDS)
     puff.current.children.forEach((cloud, i) => {
       const a = (i / 8) * Math.PI * 2
