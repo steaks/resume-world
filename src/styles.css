@@ -55,7 +55,7 @@ kbd {
 }
 .title a, .title button { pointer-events: auto; }
 .title h1 {
-  font-size: clamp(2.8rem, 9vw, 6rem);
+  font-size: clamp(min(2.8rem, 12vw), min(9vw, 12vh), 6rem);
   line-height: 1;
   color: #fff;
   -webkit-text-stroke: 10px var(--edge);
@@ -68,7 +68,19 @@ kbd {
   background: var(--paper);
   border-radius: 12px;
 }
-.actions { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+/* The main button on its own row, and the other two sharing the next. */
+.actions { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: min(350px, 100%); }
+.actions > * { min-height: 60px; font-size: min(1.2rem, 4.6vw); border-radius: 16px; }
+.actions > :first-child { width: 100%; min-height: 72px; font-size: min(1.6rem, 6.8vw); }
+.actions .resume { flex: 1; justify-content: center; padding: 8px; white-space: nowrap; }
+.actions .sound { min-width: 66px; padding: 0; }
+.actions .sound svg { width: 32px; height: 32px; }
+/* No room above the islands for two rows. */
+@media (max-height: 680px) and (min-width: 600px) {
+  .actions { width: auto; }
+  .actions > :first-child { width: auto; min-height: 60px; font-size: 1.2rem; }
+  .actions > :first-child, .actions .resume { flex: none; padding: 8px 22px; }
+}
 .actions button { background: var(--gold); }
 @media (hover: hover) { .actions button:hover { background: var(--paper); } }
 

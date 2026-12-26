@@ -50,8 +50,9 @@ export function Chest({ landmark }: { landmark: Landmark }) {
         </mesh>
       ))}
       {opened && (
-        <mesh position-y={0.61} rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[0.95, 0.6]} />
+        // Clear of the gold bars, which end at 0.61. Level with them, the two would flicker.
+        <mesh position-y={0.63} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[0.98, 0.62]} />
           <meshBasicMaterial color="#ffe99a" />
         </mesh>
       )}
