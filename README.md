@@ -32,6 +32,17 @@ npm run preview  # serve the build
 
 The build is a static site with no backend.
 
+## Deploying
+
+The site runs on Google Cloud Run. Put your project ID in `config.mk`, which is not committed:
+
+```make
+PROJECT := your-project-id
+```
+
+Create a Docker repository named `resume-world` in Artifact Registry, then run `make deploy`. `make` lists the other
+commands.
+
 ## How it is put together
 
 Built with React, [three.js](https://threejs.org/) through
