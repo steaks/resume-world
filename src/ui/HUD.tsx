@@ -237,6 +237,8 @@ export function Intro({ children }: { children: ReactNode }) {
 
 function Title() {
   const start = useGame((s) => s.start)
+  const touch = useGame((s) => s.touch)
+  const sound = useGame((s) => s.sound)
   return (
     <Intro>
       <div className="actions">
@@ -244,6 +246,8 @@ function Title() {
         <ResumeLink />
         <SoundButton />
       </div>
+      {/* Phones are often on silent, and a page cannot tell. */}
+      {touch && sound && <p className="soundHint">🔊 Best with sound on</p>}
     </Intro>
   )
 }
