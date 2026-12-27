@@ -78,8 +78,7 @@ function Bug({ id, kind }: { id: string; kind: BugKind }) {
       const falling = bug.mode === 'attack'
       const near = falling ? 0.6 + 0.4 * Math.min(1, bug.time / 0.5) : 0.6 * Math.min(1, bug.time / 0.3)
       shadow.current.visible = falling || bug.mode === 'windup'
-      shadow.current.position.set(x, floorHeight(x, z) + 0.08, z)
-      shadow.current.scale.setScalar(Math.max(0.01, near))
+      if (shadow.current.visible) layShadow(shadow.current.geometry, x, z, near)
       ;(shadow.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.4 * near
     }
   })
@@ -97,13 +96,37 @@ function Bug({ id, kind }: { id: string; kind: BugKind }) {
       <Status ref={status} name={kind.name} />
       <BugBody bug={bug} />
       {kind.id === 'segfault' && (
-        <mesh ref={shadow} visible={false} rotation-x={-Math.PI / 2} renderOrder={2}>
-          <circleGeometry args={[0.75, 28]} />
-          <meshBasicMaterial color="#0f1f2b" transparent depthWrite={false} />
+        <mesh ref={shadow} visible={false} frustumCulled={false} renderOrder={2}>
+          <ringGeometry args={[0, SHADOW_RADIUS, SHADOW_SIDES, SHADOW_RINGS]} />
+          <meshBasicMaterial
+            color="#0f1f2b"
+            transparent
+            depthWrite={false}
+            side={THREE.DoubleSide}
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-2}
+          />
         </mesh>
       )}
     </>
   )
+}
+
+const SHADOW_RADIUS = 0.75
+const SHADOW_SIDES = 28
+const SHADOW_RINGS = 4
+
+/** Drapes the shadow over the ground. A flat one would sink into the bumps and lose its edges. */
+function layShadow({ attributes: { position } }: THREE.BufferGeometry, x: number, z: number, scale: number) {
+  for (let i = 0; i < position.count; i++) {
+    const r = (Math.floor(i / (SHADOW_SIDES + 1)) / SHADOW_RINGS) * SHADOW_RADIUS * scale
+    const angle = ((i % (SHADOW_SIDES + 1)) / SHADOW_SIDES) * Math.PI * 2
+    const px = x + Math.cos(angle) * r
+    const pz = z + Math.sin(angle) * r
+    position.setXYZ(i, px, floorHeight(px, pz) + 0.05, pz)
+  }
+  position.needsUpdate = true
 }
 
 /** Places the body, and shows the signals every kind shares: "!" on spotting the player, stars after an attack. */
