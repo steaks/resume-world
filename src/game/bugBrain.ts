@@ -280,8 +280,6 @@ const tricks: Record<BugKind['id'], (bug: Bug, dt: number) => number> = {
   segfault(bug, dt) {
     const b = bug.body
     const { x, z, distance } = away(b.position)
-    // Every other pounce lands one step to the side.
-    const misses = bug.attacks % 2 === 0
     if (bug.mode !== 'tired') turn(b, -x, -z, dt)
     if (bug.mode === 'stalk') {
       const side = Math.floor(bug.time / 0.55) % 2 ? bug.side : -bug.side
@@ -289,12 +287,10 @@ const tricks: Record<BugKind['id'], (bug: Bug, dt: number) => number> = {
       move(b, -x * closing - z * side * 3.6, -z * closing + x * side * 3.6, dt)
       if (bug.time > 1.1 && distance < 5) enter(bug, 'windup')
     } else if (bug.mode === 'windup') {
-      if (bug.time < 0.45) {
-        const step = misses ? 1.5 * bug.side : 0
-        // Just short of the player, so that a hit knocks the two of them apart.
-        const short = Math.min(0.35, distance)
-        bug.target.set(player.x + x * short - z * step, 0, player.z + z * short + x * step)
-      } else if (bug.time > 0.65) enter(bug, 'attack')
+      // Aims at the player right up until it jumps, but just short, so that a hit knocks the two of them apart.
+      const short = Math.min(0.35, distance)
+      bug.target.set(player.x + x * short, 0, player.z + z * short)
+      if (bug.time > 0.65) enter(bug, 'attack')
     } else if (bug.mode === 'attack') {
       const left = Math.max(dt, 0.5 - bug.time)
       move(b, (bug.target.x - b.position.x) / left, (bug.target.z - b.position.z) / left, dt)
