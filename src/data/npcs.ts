@@ -90,7 +90,7 @@ export const npcs: Npc[] = [
     home: onIsland('career', -3.7, -8.4),
     wander: 0,
     look: { kind: 'villager', shirt: '#8d6e4f', hair: '#26190f', skin: '#c98d5f', hat: '#6b4226' },
-    lines: ['Stop the presses! Has anyone checked this source?', 'My source says yes. My source is me.'],
+    lines: ['I always get both sides of the story.', 'Then I print the shorter one.'],
   },
   {
     id: 'penny',
@@ -98,10 +98,7 @@ export const npcs: Npc[] = [
     home: onIsland('career', 9, -2.4),
     wander: 0.8,
     look: { kind: 'villager', shirt: '#e05a47', hair: '#5b3620', skin: '#8f5a3a' },
-    lines: [
-      'I only came in for cereal. Then I started comparing prices.',
-      'That was three days ago. I still forgot the milk.',
-    ],
+    lines: ['Horse shampoo was half off!', 'Now I just need a horse.'],
   },
   {
     id: 'miles',
@@ -170,7 +167,7 @@ export const npcs: Npc[] = [
     home: onIsland('opensource', -3.8, -7),
     wander: 0,
     look: { kind: 'villager', shirt: '#3b4552', hair: '#d9722a', skin: '#f6c79b', hat: '#e05a47' },
-    lines: ['Say "undefined is not a function"!', "Oh no, you blinked. That's fine. We'll call it a known issue."],
+    lines: ['Say "Uncaught TypeError"!', "Shoot, I didn't catch it."],
   },
   {
     id: 'quincy',
@@ -178,11 +175,7 @@ export const npcs: Npc[] = [
     home: onIsland('opensource', -16.8, 1),
     wander: 0,
     look: { kind: 'villager', shirt: '#f08a24', hair: '#26190f', skin: '#8f5a3a' },
-    lines: [
-      'How do I climb a tower of books? Please help, it is urgent.',
-      'Never mind, I fixed it.',
-      "No, I won't be saying how.",
-    ],
+    lines: ['I asked a yes or no question.', 'The answer was "It depends", with 900 upvotes.'],
   },
   {
     id: 'fern',
@@ -209,11 +202,7 @@ export const npcs: Npc[] = [
     home: onIsland('education', 11.8, 10.6),
     wander: 0,
     look: { kind: 'villager', shirt: '#2b9c5e', hair: '#7a5bd0', skin: '#f6c79b' },
-    lines: [
-      'One more game, then bed.',
-      "That one didn't count. I had the sun in my eyes.",
-      'Okay. One more game, THEN bed.',
-    ],
+    lines: ['One more game, then bed.', "That didn't count, can't end on a loss..."],
   },
   {
     id: 'bill',
