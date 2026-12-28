@@ -31,10 +31,11 @@ interface Signpost {
   wide?: boolean
 }
 
+/** Lines go up, left, right, down. Those with dates go in date order instead. */
 const guideposts: Signpost[] = [
   { ...at('career', 3.2, 16.6), lines: ['← APT, 2011', 'Hurdlr, 2014 →'] },
-  { ...at('career', 3.4, 2.2), lines: ['↑ Krunkite, now', '← Freelance, 2016', 'Datasembly, 2017 →'] },
-  { ...at('opensource', 8.4, 2), lines: ['↑ Leo Query', '↓ Contributions', '← Exceptions.js'] },
+  { ...at('career', 3.4, 2.2), lines: ['← Freelance, 2016', 'Datasembly, 2017 →', '↑ Krunkite, now'] },
+  { ...at('opensource', 8.4, 2), lines: ['↑ Leo Query', '← Exceptions.js', '↓ Contributions'] },
   { ...at('opensource', -8.4, 3.2), lines: ['← Stack Overflow', '↓ Code Ducky'] },
   { ...at('education', 3.6, 2.6), lines: ["↑ Nina's Five", '↓ Rock climbing', '↓ League of Legends'] },
 ]
@@ -140,6 +141,9 @@ const localPaths: Record<string, [number, number][][]> = {
     [
       [-12, 13],
       [0, 13.5],
+    ],
+    [
+      [0, 12],
       [12, 13],
     ],
     [
@@ -285,8 +289,7 @@ const safeZones = [
 ]
 
 /** Bugs keep out of these, so nobody has to fight to open a chest or have a chat. */
-export const inSafeZone = (x: number, z: number, margin = 0) =>
-  safeZones.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + margin)
+export const inSafeZone = (x: number, z: number) => safeZones.some((s) => Math.hypot(x - s.x, z - s.z) < s.r)
 
 export function leaveSafeZones(p: Vector3) {
   for (const s of safeZones) {
@@ -353,28 +356,8 @@ export const rocks = scatter(7, 2.6, 2.4, 3, trees)
 export const flowers = scatter(62, 4, 1.4, 0.5)
 export const tufts = scatter(130, 4, 1.3, 0.4)
 
-function placeBugs() {
-  const spots: Vector3[] = []
-  for (const bug of bugs) {
-    const island = islandById(bug.island)
-    // Loosen the spacing if an island is too crowded to fit another bug.
-    for (let tries = 0; ; tries++) {
-      const spacing = Math.max(0, 6 - tries / 400)
-      const x = island.x + (random() - 0.5) * 2 * island.radius
-      const z = island.z + (random() - 0.5) * 2 * island.radius
-      if (inland(x, z) < 3 || inSafeZone(x, z, 0.5)) continue
-      if (landmarks.some((l) => Math.hypot(x - l.position[0], z - l.position[1]) < 5.5)) continue
-      if ([...trees, ...rocks].some((p) => Math.hypot(x - p.x, z - p.z) < 1.4)) continue
-      if (spots.some((p) => Math.hypot(x - p.x, z - p.z) < spacing)) continue
-      spots.push(new Vector3(x, 0, z))
-      break
-    }
-  }
-  return spots
-}
-
 /** Live bug positions. */
-export const bugPositions = new Map(placeBugs().map((spot, i) => [bugs[i].id, spot]))
+export const bugPositions = new Map(bugs.map((b) => [b.id, new Vector3(b.home[0], 0, b.home[1])]))
 
 /**
  * Solid parts of each building, relative to its centre. Pieces that sit side by side overlap so
@@ -386,10 +369,7 @@ const solids: Record<string, Collider[]> = {
     { x: -3.6, z: 1.3, halfW: 1.8, halfD: 0.7 },
     { x: 0, z: 0, halfW: 4, halfD: 2.2 },
   ],
-  hurdlr: [
-    { x: 0, z: -2.3, halfW: 3, halfD: 0.3 },
-    { x: 0, z: 0, halfW: 3.6, halfD: 1.4 },
-  ],
+  hurdlr: [{ x: 0, z: 0, halfW: 3.8, halfD: 1.4 }],
   apt: [
     { x: -3.4, z: 0.8, r: 0.95 },
     { x: 3.4, z: 0.8, r: 0.95 },
