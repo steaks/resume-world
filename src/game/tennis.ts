@@ -10,8 +10,8 @@ export const REACH = { ahead: 0.25, right: 1.05, up: 0.72 }
 /** Fraction of a shot at which the ball bounces. */
 const BOUNCE = 0.7
 /** The fewest and most returns it takes to win. Each rally picks its own number, and nobody says what it is. */
-const FEWEST = 5
-export const MOST = 8
+const FEWEST = 4
+export const MOST = 7
 const SERVE_SECONDS = 1.1
 /** How far from the ball the player can hit it. */
 const PLAYER_REACH = 1.35

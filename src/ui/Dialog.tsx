@@ -4,13 +4,12 @@ import { useGame } from '../store'
 interface DialogProps {
   title: string
   dates?: string
-  closeLabel?: string
   className?: string
   children: React.ReactNode
 }
 
 /** A modal card. Focus moves to its close button, unless something inside has already taken it. */
-export function Dialog({ title, dates, closeLabel = 'Close', className = '', children }: DialogProps) {
+export function Dialog({ title, dates, className = '', children }: DialogProps) {
   const close = useGame((s) => s.close)
   const closeButton = useRef<HTMLButtonElement>(null)
   /** Selecting text can end outside the card. That must not count as clicking there. */
@@ -33,7 +32,7 @@ export function Dialog({ title, dates, closeLabel = 'Close', className = '', chi
             {dates && <p>{dates}</p>}
           </div>
           <button ref={closeButton} onClick={close}>
-            {closeLabel} <kbd>E</kbd>
+            Close <kbd>Esc</kbd>
           </button>
         </header>
         {children}

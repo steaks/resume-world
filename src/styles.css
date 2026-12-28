@@ -417,6 +417,10 @@ kbd {
 .attack .shine { stroke: #fff; stroke-width: 3.5; }
 .attack .grip { stroke-width: 8; }
 .attack .guard { stroke-width: 6; }
+.attack .handle { stroke-width: 6.5; }
+.attack .strings { fill: #fff; stroke: #aeb8c2; stroke-width: 1.5; }
+.attack .rim { fill: none; stroke-width: 7; }
+.attack .frame { fill: none; stroke: #e0392b; stroke-width: 3.5; }
 
 .touch .bar { top: var(--top); left: var(--left); right: var(--right); gap: 8px; }
 .touch .items { font-size: 0.92rem; }

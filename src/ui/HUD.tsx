@@ -5,7 +5,7 @@ import { islands } from '../data/islands'
 import { landmarks } from '../data/landmarks'
 import { npcs } from '../data/npcs'
 import { ducklings } from '../game/flock'
-import { CHESTS_PER_HEART, useGame } from '../store'
+import { CHESTS_PER_HEART, offeredGame, useGame } from '../store'
 import { Controls } from './Controls'
 import { Dialog } from './Dialog'
 import { KeyLessons } from './KeyLessons'
@@ -50,7 +50,7 @@ export function HUD() {
   const speaker = npcs.find((n) => n.id === (talk?.npcId ?? nearbyNpc))
 
   const lastLine = talk?.index === (talk?.lines.length ?? 0) - 1
-  const offering = lastLine && speaker?.game
+  const offering = useGame(offeredGame)
 
   if (phase === 'title') return <Title />
 
@@ -109,11 +109,11 @@ export function HUD() {
           <div className="replies">
             {offering && (
               <button className="no" onClick={close}>
-                {answers[offering].no} <kbd>Esc</kbd>
+                {answers[offering].no} <kbd>N</kbd>
               </button>
             )}
             <button onClick={interact}>
-              {offering ? answers[offering].yes : lastLine ? 'Bye' : 'Next'} <kbd>E</kbd>
+              {offering ? answers[offering].yes : lastLine ? 'Bye' : 'Next'} <kbd>{offering ? 'Y' : 'E'}</kbd>
             </button>
           </div>
         </div>
@@ -232,7 +232,7 @@ function SoundButton() {
     <button
       className="sound"
       aria-label={label}
-      title={`${label} (N)`}
+      title={`${label} (U)`}
       onClick={(e) => {
         toggleSound()
         // Hand Space and Enter back to the game.
@@ -310,7 +310,6 @@ function Finale() {
     <Dialog
       title="You filled in the whole resume!"
       dates="Thanks for playing. If you'd like to build something together, say hello."
-      closeLabel="Keep wandering"
       className="cv"
     >
       <ResumePage at={null} />
