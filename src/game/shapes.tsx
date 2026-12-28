@@ -67,3 +67,14 @@ export function Ring({ at, rotate, color, r, tube }: ShapeProps & { r: number; t
     </mesh>
   )
 }
+
+/** A chunk of rock with flat sides. Each `turn` shows a different side of it. */
+export function Stone({ at, color, size, turn = 0 }: { at: Vec3; color: string; size: Vec3; turn?: number }) {
+  return (
+    <group position={at} scale={size}>
+      <mesh material={toon(color)} rotation={[turn * 1.3, turn * 2.1, 0]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[1]} />
+      </mesh>
+    </group>
+  )
+}

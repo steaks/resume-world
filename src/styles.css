@@ -149,7 +149,8 @@ kbd {
 .talk { text-align: left; padding: 14px 20px; bottom: 3vh; }
 .talk h2 { font-size: 1.15rem; color: #9a4a1c; }
 .talk p { min-height: 2.8em; margin: 2px 0 4px; font-size: 1.2rem; line-height: 1.4; }
-.talk button { display: block; margin-left: auto; }
+.replies { display: flex; justify-content: flex-end; gap: 8px; }
+.replies .no + button { background: var(--gold); }
 
 .toast { pointer-events: none; }
 .toast {
@@ -252,6 +253,24 @@ kbd {
   background: var(--paper);
   border: 3px solid var(--edge);
   border-radius: 12px;
+}
+/* The highway */
+.leave { position: fixed; right: 16px; bottom: 24px; }
+/* Closes around the player, who is in the middle of the screen, then opens again. Matches TRAVEL_MS in store.ts. */
+.iris {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 200vmax var(--ink);
+  pointer-events: none;
+  animation: iris 1.1s both;
+}
+@keyframes iris {
+  0%, 100% { width: 150vmax; }
+  40%, 62% { width: 0; }
 }
 @media (hover: hover) { .minimap:hover > span { background: var(--gold); } }
 .map { position: relative; width: 100%; aspect-ratio: 1; }
@@ -410,6 +429,7 @@ kbd {
 .touch .corner { flex-wrap: nowrap; }
 .touch .corner > * { height: 44px; padding: 0 12px; }
 .touch .minimap { top: calc(var(--top) + 54px); right: var(--right); bottom: auto; width: 96px; height: 96px; }
+.touch .leave { top: calc(var(--top) + 54px); right: var(--right); bottom: auto; min-height: 44px; }
 .touch .minimap > span { padding: 1px 10px; font-size: 0.9rem; }
 
 .touch .prompt { bottom: calc(var(--bottom) + 188px); }

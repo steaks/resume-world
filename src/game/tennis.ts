@@ -11,7 +11,7 @@ export const REACH = { ahead: 0.25, right: 1.05, up: 0.72 }
 const BOUNCE = 0.7
 /** The fewest and most returns it takes to win. Each rally picks its own number, and nobody says what it is. */
 const FEWEST = 5
-export const MOST = 10
+export const MOST = 8
 const SERVE_SECONDS = 1.1
 /** How far from the ball the player can hit it. */
 const PLAYER_REACH = 1.35
@@ -30,11 +30,14 @@ export function ballHeight(p: number, from = REACH.up) {
     : lerp(0.2, REACH.up, rise) + 0.8 * rise * (1 - rise)
 }
 
+/** From the last ball to the question of another match. */
+export const OVER_SECONDS = 1.6
+
 /** The player's match. Positions are relative to the middle of the net. */
 export const match = {
   /** Which side the player is on: -1 left, 1 right, 0 not playing. */
   side: 0,
-  /** waiting (for the player to step on court) -> serve -> incoming (to the player) -> returning -> incoming ... -> over -> serve */
+  /** waiting (for the player to step on court) -> serve -> incoming (to the player) -> returning -> incoming ... -> over */
   state: 'waiting' as 'waiting' | 'serve' | 'incoming' | 'returning' | 'over',
   time: 0,
   /** Length of the current shot. */
@@ -81,12 +84,16 @@ function shootAtPlayer() {
   shoot('incoming', x, z)
 }
 
-/** Takes the place of the player on this side, who has just offered it. */
+/** Takes the place of the player on this side, or plays on in it. */
 export function joinMatch(side: number) {
   match.side = side
   match.count = 0
   match.opponentZ = 0
   enter('waiting')
+}
+
+export function leaveMatch() {
+  match.side = 0
 }
 
 /** Starts when the player steps on court, and ends when they walk away. */
@@ -99,8 +106,8 @@ function watchPlayer() {
   } else if (Math.abs(z) > 3.2 || Math.abs(x) > 6 || Math.sign(x) !== match.side) match.side = 0
 }
 
-/** Moves the match on. Says what just happened, for the sounds. */
-export function stepMatch(dt: number): 'hit' | 'missed' | 'won' | null {
+/** Moves the match on. Says what just happened. At the end it is time to `ask` about another. */
+export function stepMatch(dt: number): 'hit' | 'missed' | 'won' | 'ask' | null {
   const m = match
   if (m.side !== 0) watchPlayer()
   if (m.side === 0) return null
@@ -119,12 +126,8 @@ export function stepMatch(dt: number): 'hit' | 'missed' | 'won' | null {
     return 'hit'
   }
   if (m.state === 'over') {
-    if (m.time > 1.6) {
-      m.count = 0
-      m.opponentZ = 0
-      enter('serve')
-    }
-    return null
+    // The match waits here for an answer. See `joinMatch` and `leaveMatch`.
+    return m.time > OVER_SECONDS ? 'ask' : null
   }
 
   m.ball.set(lerp(m.from.x, m.to.x, p), ballHeight(p, m.from.y), lerp(m.from.z, m.to.z, p))

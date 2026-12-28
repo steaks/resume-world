@@ -9,7 +9,9 @@ import { Building } from './buildings'
 import { Chest } from './Chest'
 import { Confetti } from './Confetti'
 import { Ducklings } from './Ducklings'
+import { Highway } from './Highway'
 import { Land, Sea } from './Island'
+import { Wall } from './Wall'
 import { Npcs } from './Npcs'
 import { Thumbnails } from './Thumbnails'
 import { Player } from './Player'
@@ -28,6 +30,8 @@ const SKY = '#a5e3f5'
 const FOV = 38
 
 export function Scene() {
+  // From the highway or the wall, the islands would be smudges on the horizon.
+  const away = useGame((s) => s.away)
   return (
     <Canvas
       className="world"
@@ -42,32 +46,35 @@ export function Scene() {
       <hemisphereLight args={['#ffffff', '#b9d99a', 1.5]} />
       <Sun />
       <Sea />
-      {islands.map((island) => (
-        <Lift key={island.id} island={island}>
-          <Land island={island} />
-          {landmarks
-            .filter((l) => l.island === island.id)
-            .map((l) => (
-              <Fragment key={l.id}>
-                <Building landmark={l} />
-                <Chest landmark={l} />
-              </Fragment>
+      <group visible={!away}>
+        {islands.map((island) => (
+          <Lift key={island.id} island={island}>
+            <Land island={island} />
+            {landmarks
+              .filter((l) => l.island === island.id)
+              .map((l) => (
+                <Fragment key={l.id}>
+                  <Building landmark={l} />
+                  <Chest landmark={l} />
+                </Fragment>
+              ))}
+            {signposts.filter(isOn(island)).map((s) => (
+              <Signpost key={s.lines[0]} {...s} />
             ))}
-          {signposts.filter(isOn(island)).map((s) => (
-            <Signpost key={s.lines[0]} {...s} />
-          ))}
-          {boards.filter(isOn(island)).map((b) => (
-            <Board key={b.text} {...b} />
-          ))}
-          <Npcs island={island} />
-          <Bugs island={island} />
-          {island.id === 'opensource' && <Ducklings />}
-          <IslandName island={island} />
-        </Lift>
-      ))}
+            {boards.filter(isOn(island)).map((b) => (
+              <Board key={b.text} {...b} />
+            ))}
+            <Npcs island={island} />
+            <Bugs island={island} />
+            {island.id === 'opensource' && <Ducklings />}
+            <IslandName island={island} />
+          </Lift>
+        ))}
+      </group>
       <Puddles />
       <Confetti />
       <IslandPicker />
+      <Trip />
       <AreaWatcher />
       <Thumbnails />
       {/* On the title screen, the player stands on the first island. */}
@@ -79,6 +86,12 @@ export function Scene() {
       <Curtain />
     </Canvas>
   )
+}
+
+/** These places are only built once the player sets off, behind the closed curtain. */
+function Trip() {
+  const away = useGame((s) => s.away)
+  return away === 'highway' ? <Highway /> : away === 'wall' ? <Wall /> : null
 }
 
 /** The title shot is centred on all the islands, not the player. */
@@ -99,8 +112,7 @@ const SUN_STEP = 4
 const SHADOW_MARGIN = SUN_STEP / 2 + 3
 
 /** The part of the ground on screen during play, as the sun sees it, so that nothing else has to cast a shadow. */
-function shadowsInView(aspect: number) {
-  const [height, distance] = framing.playing
+function shadowsInView(aspect: number, [height, distance]: [number, number]) {
   const fit = uprightFit(aspect)
   const eye = new PerspectiveCamera(FOV, aspect)
   eye.position.set(0, height * fit, distance * fit)
@@ -134,18 +146,21 @@ function shadowsInView(aspect: number) {
 function Sun() {
   const light = useRef<DirectionalLight>(null)
   const aspect = useThree((s) => s.size.width / s.size.height)
-  const inView = useMemo(() => shadowsInView(aspect), [aspect])
+  const away = useGame((s) => s.away)
+  const inView = useMemo(() => shadowsInView(aspect, away ? tripFraming[away] : framing.playing), [aspect, away])
   useFrame(({ scene }) => {
     if (!light.current) return
     // Move in steps so that shadow edges do not shimmer while walking.
     const x = Math.round(focus.x / SUN_STEP) * SUN_STEP
     const z = Math.round(focus.z / SUN_STEP) * SUN_STEP
-    light.current.position.set(x + SUN[0], SUN[1], z + SUN[2])
-    light.current.target.position.set(x, 0, z)
+    // Climbs the wall with the player.
+    const y = away === 'wall' ? Math.round(focus.y / SUN_STEP) * SUN_STEP : 0
+    light.current.position.set(x + SUN[0], y + SUN[1], z + SUN[2])
+    light.current.target.position.set(x, y, z)
     if (!light.current.target.parent) scene.add(light.current.target)
 
     const { camera } = light.current.shadow
-    const area = view.highUp ? everywhere : inView
+    const area = view.highUp || away === 'wall' ? everywhere : inView
     if (camera.left !== area.left || camera.top !== area.top) {
       Object.assign(camera, area)
       camera.updateProjectionMatrix()
@@ -225,6 +240,7 @@ function Plank({ text, width, tall, pixels }: { text: string; width: number; tal
 const framing: Record<Phase, [height: number, distance: number]> = {
   title: [128, 131],
   playing: [10.5, 13],
+  travelling: [10.5, 13],
   fainted: [6, 8.5],
   talking: [5.5, 8],
   opening: [4.2, 6.5],
@@ -234,6 +250,12 @@ const framing: Record<Phase, [height: number, distance: number]> = {
   map: [10.5, 13],
   treasures: [10.5, 13],
   controls: [10.5, 13],
+}
+
+/** Further back, to see what is coming. The wall is seen from the front. */
+const tripFraming: Record<'highway' | 'wall', [height: number, distance: number]> = {
+  highway: [15.5, 15],
+  wall: [1.5, 21],
 }
 
 /** Shows the world once it has been drawn. The first frames are slow, and the signs are still being painted. */
@@ -274,8 +296,8 @@ function FollowCamera() {
   const zoom = useRef<{ height: number; distance: number } | null>(null)
   useFrame(({ camera, scene, size }, frameDt) => {
     const dt = Math.min(frameDt, 0.05)
-    const { phase, talk } = useGame.getState()
-    const [height, distance] = framing[phase]
+    const { phase, talk, away } = useGame.getState()
+    const [height, distance] = away ? tripFraming[away] : framing[phase]
     const onTitle = phase === 'title'
     // Narrow windows need to stand further back to fit every island in.
     const aspect = size.width / size.height
@@ -294,10 +316,17 @@ function FollowCamera() {
     fog.far = 150 + z.distance * 3
 
     const f = focus
+    // Stays near the middle of the wall, which is at 0, so that both edges are in view.
+    const across = away === 'wall' ? 0.4 : 1
+    // Behind the closed curtain, jump there.
+    if (phase === 'travelling' && f.distanceTo(playerPosition) > 60) {
+      f.set(playerPosition.x * across, playerPosition.y + (away === 'wall' ? 4.4 : 1), playerPosition.z - 0.8)
+      Object.assign(z, { height: height * fit, distance: distance * fit })
+    }
     // Frame both people in a conversation.
     const partner = talk ? npcPositions.get(talk.npcId)! : playerPosition
     // In a tennis match, keep the other side of the court in view.
-    const targetX = (playerPosition.x + (match.side ? court.x : partner.x)) / 2
+    const targetX = (across * (playerPosition.x + (match.side ? court.x : partner.x))) / 2
     // Aim lower while talking so that the dialogue box does not cover them.
     // The same for treasures and fainting on a phone on its side, where the message fills half the screen.
     const showing = phase === 'opening' || phase === 'banner' || phase === 'fainted'
@@ -305,7 +334,8 @@ function FollowCamera() {
     const targetZ = (playerPosition.z + partner.z) / 2 + lower
     const follow = onTitle || landing ? 2.4 : 6
     f.x = MathUtils.damp(f.x, onTitle ? worldCentre.x : targetX, follow, dt)
-    f.y = MathUtils.damp(f.y, playerPosition.y + 1, follow, dt)
+    // Climbers want to see what is above them.
+    f.y = MathUtils.damp(f.y, playerPosition.y + (away === 'wall' ? 4.4 : 1), follow, dt)
     f.z = MathUtils.damp(f.z, onTitle ? worldCentre.z : targetZ - 0.8, follow, dt)
 
     camera.position.set(f.x, f.y + z.height, f.z + z.distance)

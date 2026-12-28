@@ -9,7 +9,7 @@ import { burst } from './party'
 import { Bubble } from './Npcs'
 import { labelTexture } from './labels'
 import { Ball, Post, Ring } from './shapes'
-import { ballHeight, BASELINE, match, MOST, REACH, stepMatch } from './tennis'
+import { ballHeight, BASELINE, match, MOST, OVER_SECONDS, REACH, stepMatch } from './tennis'
 import { toon } from './toon'
 import { court, courtPlayers, floorHeight, npcPositions, playerPosition } from './world'
 
@@ -100,7 +100,11 @@ function Player({ index }: { index: number }) {
     const step = Math.sin(clock.elapsedTime * 13) * Math.min(0.6, speed * 0.25)
     r.position.y = (benched ? 0 : 0.08) + Math.abs(step) * 0.08
     // Everyone jumps for joy when the player wins.
-    if (match.side && match.state === 'over' && match.won) r.position.y += Math.abs(Math.sin(match.time * 9)) * 0.35
+    if (match.side && match.state === 'over' && match.won) {
+      // Five jumps, landing as the question is asked.
+      const p = Math.min(1, match.time / OVER_SECONDS)
+      r.position.y += Math.abs(Math.sin(p * 5 * Math.PI)) * 0.35
+    }
 
     // Draw back, swing through the ball, then return to the ready position. In seconds around the hit.
     const back = smoothstep(until, 0.12, 0.5)
@@ -166,6 +170,7 @@ export function Rally() {
       const event = stepMatch(dt)
       if (event === 'hit') play('pock', match.count / MOST)
       else if (event === 'missed') play('thud', 0.5)
+      else if (event === 'ask') useGame.getState().offerRematch()
       else if (event === 'won') {
         play('cheer')
         burst(playerPosition.x, floorHeight(playerPosition.x, playerPosition.z) + 1.5, playerPosition.z)

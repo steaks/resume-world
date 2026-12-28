@@ -3,6 +3,8 @@ import { bugs } from '../data/bugs'
 import { bridgeLinks, islandById, islands, onIsland, type Island } from '../data/islands'
 import { landmarks } from '../data/landmarks'
 import { npcs } from '../data/npcs'
+import { climber, onWall } from './climb'
+import { DECK, onHighway, stayOnHighway } from './road'
 
 const { smoothstep, lerp } = MathUtils
 
@@ -117,6 +119,8 @@ export const deckHeight = (along: number, length: number) =>
 
 /** Height to stand at: the ground, or a bridge deck if there is one here. */
 export function floorHeight(x: number, z: number) {
+  if (onHighway(z)) return DECK
+  if (onWall(z)) return climber.y
   let height = groundHeight(x, z)
   for (const b of bridges) {
     const { along, side } = alongBridge(b, x, z)
@@ -408,11 +412,11 @@ const solids: Record<string, Collider[]> = {
     { x: 2.6, z: 1, halfW: 0.9, halfD: 0.7 },
     { x: 0, z: 0, halfW: 2.1, halfD: 1.7 },
   ],
-  exceptions: [{ x: 0, z: 0, halfW: 2.5, halfD: 1.5 }],
+  exceptions: [{ x: 0, z: 0.1, halfW: 2.5, halfD: 0.8 }],
   contributor: [{ x: 0, z: 0, halfW: 2.7, halfD: 0.8 }],
   climbing: [{ x: 0, z: -0.6, halfW: 2.4, halfD: 1 }],
   cards: [{ x: 0, z: 0.2, halfW: 3, halfD: 1.4 }],
-  league: [{ x: 0, z: 0, r: 2.1 }],
+  league: [{ x: 0, z: 0, r: 1.8 }],
 }
 
 /** The tennis players. Rally.tsx moves these when one makes room for the player. */
@@ -440,6 +444,8 @@ const SHORE_LIMIT = 1.1
 
 /** Moves `p` out of anything solid and back onto the island. Sliding along walls falls out of this. */
 export function resolveCollisions(p: Vector3) {
+  if (onHighway(p.z)) return stayOnHighway(p)
+  if (onWall(p.z)) return
   // Leaving one obstacle can push you into its neighbour, so settle over a few passes.
   for (let pass = 0; pass < 3; pass++) {
     for (const npc of npcPositions.values()) pushOutOfCircle(p, npc.x, npc.z, NPC_RADIUS)

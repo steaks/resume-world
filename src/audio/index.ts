@@ -133,6 +133,7 @@ const entering: Partial<Record<Phase, SoundName>> = {
   banner: 'treasure',
   fainted: 'faint',
   map: 'open',
+  travelling: 'whoosh',
   treasures: 'open',
   finale: 'finale',
 }
@@ -160,7 +161,7 @@ export function startAudio() {
       const name = entering[s.phase]
       if (before.phase === 'title') play('start')
       else if (name) play(name)
-      else if (s.phase === 'playing' && before.phase !== 'talking') play('close')
+      else if (s.phase === 'playing' && before.phase !== 'talking' && before.phase !== 'travelling') play('close')
     }
     if (s.talk && s.talk !== before.talk) speak(s.talk.npcId)
     if (s.hearts < before.hearts && s.phase !== 'fainted') play('hurt')

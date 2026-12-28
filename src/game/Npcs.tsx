@@ -25,6 +25,8 @@ function Character({ npc }: { npc: Npc }) {
   const model = useRef<Group>(null)
   const bubble = useRef<Group>(null)
   const met = useGame((s) => s.met.includes(npc.id))
+  const hatless = useGame((s) => npc.id === 'cliff' && !s.foundHat)
+  const look = hatless ? { ...npc.look, hat: undefined } : npc.look
   const position = npcPositions.get(npc.id)!
   const mind = useRef({ goal: new Vector3(npc.home[0], 0, npc.home[1]), rest: 0, stride: 0, heading: 0 })
 
@@ -93,7 +95,7 @@ function Character({ npc }: { npc: Npc }) {
   return (
     <group ref={root}>
       <group ref={model}>
-        {npc.look.kind !== 'duck' && <Villager look={npc.look} />}
+        {look.kind !== 'duck' && <Villager look={look} />}
       </group>
       {!met && (
         <group ref={bubble}>

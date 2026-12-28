@@ -35,7 +35,9 @@ export function Bugs({ island }: { island: Island }) {
 function Bug({ id, kind }: { id: string; kind: BugKind }) {
   const squashed = useGame((s) => s.squashed.includes(id))
   const position = bugPositions.get(id)!
-  const [bug] = useState(() => createBug(kind, position))
+  // Made afresh if `position` is replaced, as happens when an edit reloads world.ts. Otherwise the two would come apart,
+  // and the health bar would stay behind where the bug started.
+  const bug = useMemo(() => createBug(kind, position), [kind, position])
   const status = useRef<THREE.Group>(null)
   const shadow = useRef<THREE.Mesh>(null)
   /** Fraction on the health bar, which drains smoothly towards the real value. */
