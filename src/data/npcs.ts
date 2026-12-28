@@ -45,8 +45,7 @@ function direction(dx: number, dz: number) {
 /** What Pip says about the island where the game started. */
 const welcome: Record<string, string[]> = {
   career: [
-    "This is Career Island. Follow the path to walk through Steven's jobs in order.",
-    'The left bridge goes to Open Source Island. The right one goes to Edu & Games Island.',
+    'This is Career Island. The left bridge goes to Open Source Island. The right one goes to Edu & Games Island.',
   ],
   opensource: [
     'This is Open Source Island. It has the code Steven shares, and the things Steven writes.',
@@ -78,9 +77,8 @@ function guideLines({ collected, x, z, touch }: TalkContext) {
     "Welcome to Resume World! I'm Pip.",
     "Steven's resume is blank! Every chest you open fills in a piece of it.",
     ...welcome[here.id],
-    hint,
     `The grass is full of bugs. ${touch ? 'Tap the sword' : 'Press F'} to attack and squash them.`,
-    'They bite! Chests refill your hearts, and bugs leave you alone near chests and people.',
+    'Talk with the locals. Some have mini-games for you.',
     `${touch ? 'Tap the map to see it all' : 'Press M to see the map'}, or come back any time you need directions.`,
   ]
 }

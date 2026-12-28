@@ -6,6 +6,7 @@ import { Krunkite } from './Krunkite'
 import { LionHead } from './characters'
 import { MotherDuck } from './Ducklings'
 import { Nexus } from './Nexus'
+import { Odometer } from './Odometer'
 import { Rally } from './Rally'
 import { Ball, Box, Dome, Post, Ring, Stone } from './shapes'
 import { Sign } from './Sign'
@@ -60,7 +61,30 @@ function Datasembly() {
   )
 }
 
-/** A car racking up miles on a treadmill road, in front of a billboard. */
+/** How high the road stands, on a platform. */
+const PLATFORM = 0.9
+
+/** The platform under the road. Its front is striped like a hurdle, and shows the miles so far. */
+function Platform() {
+  return (
+    <group>
+      <Box color="#f7f9fb" at={[0, PLATFORM / 2, 0]} size={[7.1, PLATFORM, 2.8]} />
+      {[-3.66, 3.66].map((x) => (
+        <Box key={x} color="#e05a47" at={[x, PLATFORM / 2, 0]} size={[0.3, PLATFORM, 2.84]} />
+      ))}
+      <group position={[0, PLATFORM / 2, 1.43]}>
+        <group position-x={-1.03}>
+          <Sign text="HURDLR" width={3.8} height={0.66} />
+        </group>
+        <group position={[2.1, 0, -0.03]} scale={0.74}>
+          <Odometer pace={0.8} />
+        </group>
+      </group>
+    </group>
+  )
+}
+
+/** A car racking up miles on a treadmill road, up on a platform. */
 function Hurdlr() {
   const dashes = useRef<Group>(null)
   const car = useRef<Group>(null)
@@ -75,46 +99,40 @@ function Hurdlr() {
   })
   return (
     <group>
-      <Box color="#4a5462" at={[0, 0.15, 0]} size={[7.2, 0.3, 2.8]} />
-      {[-3.6, 3.6].map((x) => (
-        <Post key={x} color="#f5b829" at={[x, 0.15, 0]} rotate={[Math.PI / 2, 0, 0]} r={0.2} h={2.8} />
-      ))}
-      <group ref={dashes}>
-        {range(5).map((i) => (
-          <group key={i} position={[0, 0.31, 0.95]}>
-            <Box color="#ffffff" size={[0.6, 0.02, 0.12]} />
-          </group>
+      <Platform />
+      <group position-y={PLATFORM}>
+        <Box color="#4a5462" at={[0, 0.15, 0]} size={[6.84, 0.3, 2.8]} />
+        {/* Beside the road, not sunk into it, and longer than it is deep. Otherwise the two colors show through each other. */}
+        {[-3.6, 3.6].map((x) => (
+          <Post key={x} color="#f5b829" at={[x, 0.15, 0]} rotate={[Math.PI / 2, 0, 0]} r={0.2} h={2.96} />
         ))}
-      </group>
-      <group ref={car} position-y={0.32}>
-        <Box color="#e05a47" at={[0, 0.55, 0]} size={[2.5, 0.5, 1.2]} />
-        <Box color="#e05a47" at={[-0.1, 0.98, 0]} size={[1.35, 0.5, 1.05]} />
-        <Box color="#a9e4f2" at={[-0.1, 0.98, 0]} size={[1.12, 0.34, 1.1]} />
-        <Box color="#a9e4f2" at={[-0.1, 0.98, 0]} size={[1.4, 0.34, 0.86]} />
-        <Box color="#ffe08a" at={[1.24, 0.6, 0]} size={[0.06, 0.16, 0.9]} />
-        <group ref={wheels}>
-          {[
-            [-0.8, 0.6],
-            [0.8, 0.6],
-            [-0.8, -0.6],
-            [0.8, -0.6],
-          ].map(([x, z]) => (
-            <group key={`${x},${z}`} position={[x, 0.3, z]}>
-              <Post color="#26190f" rotate={[Math.PI / 2, 0, 0]} r={0.3} h={0.22} />
-              <Box color="#d9dee4" size={[0.32, 0.09, 0.25]} />
+        <group ref={dashes}>
+          {range(5).map((i) => (
+            <group key={i} position={[0, 0.31, 0.95]}>
+              <Box color="#ffffff" size={[0.6, 0.02, 0.12]} />
             </group>
           ))}
         </group>
-      </group>
-      {[-2.4, 2.4].map((x) => (
-        <Post key={x} color="#6b4226" at={[x, 1.7, -2.3]} r={0.13} h={3.4} />
-      ))}
-      <Box color="#2b9c5e" at={[0, 3.35, -2.3]} size={[6, 1.9, 0.2]} />
-      <group position={[0, 3.75, -2.18]}>
-        <Sign text="HURDLR" width={3.6} height={0.8} />
-      </group>
-      <group position={[0, 2.88, -2.18]}>
-        <Sign text="20,000,000+ miles logged" width={5.2} height={0.6} />
+        <group ref={car} position-y={0.32}>
+          <Box color="#e05a47" at={[0, 0.55, 0]} size={[2.5, 0.5, 1.2]} />
+          <Box color="#e05a47" at={[-0.1, 0.98, 0]} size={[1.35, 0.5, 1.05]} />
+          <Box color="#a9e4f2" at={[-0.1, 0.98, 0]} size={[1.12, 0.34, 1.1]} />
+          <Box color="#a9e4f2" at={[-0.1, 0.98, 0]} size={[1.4, 0.34, 0.86]} />
+          <Box color="#ffe08a" at={[1.24, 0.6, 0]} size={[0.06, 0.16, 0.9]} />
+          <group ref={wheels}>
+            {[
+              [-0.8, 0.6],
+              [0.8, 0.6],
+              [-0.8, -0.6],
+              [0.8, -0.6],
+            ].map(([x, z]) => (
+              <group key={`${x},${z}`} position={[x, 0.3, z]}>
+                <Post color="#26190f" rotate={[Math.PI / 2, 0, 0]} r={0.3} h={0.22} />
+                <Box color="#d9dee4" size={[0.32, 0.09, 0.25]} />
+              </group>
+            ))}
+          </group>
+        </group>
       </group>
     </group>
   )

@@ -1,4 +1,4 @@
-import { islands } from './islands'
+import { islands, onIsland } from './islands'
 
 /** How each kind fights is in game/bugBrain.ts, and how it looks is in game/bugBodies.tsx. */
 export interface BugKind {
@@ -24,9 +24,9 @@ const bugKinds: BugKind[] = [
 ]
 
 export const bugs = islands
-  .flatMap((island) => Array.from({ length: island.bugs }, () => island.id))
-  .map((island, i) => ({
+  .flatMap((island) => island.bugs.map(([x, z, kind]) => ({ island: island.id, home: onIsland(island.id, x, z), kind })))
+  .map((bug, i) => ({
+    ...bug,
     id: `bug-${i}`,
-    island,
-    kind: bugKinds[i % bugKinds.length],
+    kind: bugKinds.find((k) => k.id === bug.kind) ?? bugKinds[i % bugKinds.length],
   }))
