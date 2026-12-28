@@ -4,15 +4,13 @@ const CONTROLS: [action: string, ...ways: string[][]][] = [
   ['Walk', ['Arrows'], ['W', 'A', 'S', 'D']],
   ['Run', ['Shift']],
   ['Attack', ['F']],
-  ['Open a chest, talk or continue', ['E'], ['Enter']],
   ['Map', ['M']],
   ['Treasures', ['T']],
-  ['Toggle sound', ['N']],
-  ['Close', ['Esc'], ['E']],
+  ['Toggle sound', ['U']],
   ['Help', ['?']],
 ]
 
-/** Every key the game answers to. Keep in step with input.ts and the README. */
+/** The keys worth knowing. E, Y, N and Esc are left out, because the screen says when to press them. Keep in step with input.ts and the README. */
 export function Controls() {
   return (
     <dl>

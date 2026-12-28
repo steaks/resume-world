@@ -15,6 +15,7 @@ const SLOWEST = 0.4
 export function TouchControls() {
   // Climbing has its own lesson, and only needs the stick.
   const climbing = useGame((s) => s.away === 'wall')
+  const inMatch = useGame((s) => s.inMatch)
   const taught = useLesson()
   const lesson = climbing ? null : taught
   const layer = useRef<HTMLDivElement>(null)
@@ -113,7 +114,7 @@ export function TouchControls() {
       <button
         style={{ display: climbing ? 'none' : undefined }}
         className={lesson === 'attack' ? 'attack teach' : 'attack'}
-        aria-label="Attack"
+        aria-label={inMatch ? 'Swing' : 'Attack'}
         onPointerDown={(e) => {
           e.currentTarget.dataset.pressed = ''
           queueSwing()
@@ -121,16 +122,37 @@ export function TouchControls() {
         onPointerUp={lift}
         onPointerCancel={lift}
       >
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path className="blade" d="M43 5 41 17 22 36 12 26 31 7z" />
-          <path className="shine" d="M37 11 19 29" />
-          <path className="grip" d="m14 34-7 7" />
-          <path className="guard" d="m8 24 16 16" />
-        </svg>
+        {inMatch ? <RacketIcon /> : <SwordIcon />}
         {/* Rests here from the start, to show that this takes two hands. */}
         {(lesson === 'walk' || lesson === 'attack') && <Thumb />}
       </button>
     </div>
+  )
+}
+
+function SwordIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path className="blade" d="M43 5 41 17 22 36 12 26 31 7z" />
+      <path className="shine" d="M37 11 19 29" />
+      <path className="grip" d="m14 34-7 7" />
+      <path className="guard" d="m8 24 16 16" />
+    </svg>
+  )
+}
+
+/** Like the one in the player's hand. See Rally.tsx. */
+function RacketIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <g transform="rotate(45 24 24) translate(2.4 2.4) scale(0.9)">
+        <path className="handle" d="M24 33v16" />
+        <ellipse className="strings" cx="24" cy="15" rx="12.5" ry="16" />
+        <path className="strings" d="M18 3v24M24 0v30M30 3v24M13 9h22M12 15h24M13 21h22" />
+        <ellipse className="rim" cx="24" cy="15" rx="12.5" ry="16" />
+        <ellipse className="frame" cx="24" cy="15" rx="12.5" ry="16" />
+      </g>
+    </svg>
   )
 }
 

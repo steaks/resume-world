@@ -292,6 +292,16 @@ function Sharpness() {
 /** Upright phones stand further back, to see what is either side of the player. */
 const uprightFit = (aspect: number) => MathUtils.clamp(0.8 / aspect, 1, 1.65)
 
+/** From the net to just behind a tennis player, with room for their racket. */
+const HALF_COURT = 5.6
+
+/** How much further back to stand than usual, to see both ends of the tennis court. */
+function courtFit(aspect: number) {
+  const [height, distance] = framing.playing
+  const halfWidth = Math.tan(MathUtils.degToRad(FOV / 2)) * Math.hypot(height, distance) * aspect
+  return HALF_COURT / halfWidth
+}
+
 function FollowCamera() {
   const zoom = useRef<{ height: number; distance: number } | null>(null)
   useFrame(({ camera, scene, size }, frameDt) => {
@@ -302,7 +312,9 @@ function FollowCamera() {
     // Narrow windows need to stand further back to fit every island in.
     const aspect = size.width / size.height
     const upright = uprightFit(aspect)
-    const fit = onTitle ? Math.max(1, 1.65 / aspect) : upright
+    // Upright phones only fit the opponent in by standing back from the whole court.
+    const wholeCourt = match.side !== 0 && phase === 'playing' && courtFit(aspect) > upright
+    const fit = onTitle ? Math.max(1, 1.65 / aspect) : wholeCourt ? courtFit(aspect) : upright
     // The first picture is already framed, rather than drifting into place.
     const z = (zoom.current ??= { height: height * fit, distance: distance * fit })
     // Take the long flight down from the title slowly. The wall is seen from as far away, but needs a quick camera.
@@ -326,7 +338,12 @@ function FollowCamera() {
     // Frame both people in a conversation.
     const partner = talk ? npcPositions.get(talk.npcId)! : playerPosition
     // In a tennis match, keep the other side of the court in view.
-    const targetX = (across * (playerPosition.x + (match.side ? court.x : partner.x))) / 2
+    let targetX = (across * (playerPosition.x + (match.side ? court.x : partner.x))) / 2
+    if (wholeCourt) {
+      // Stay on the net, unless the player wanders off the end of the court.
+      const fromNet = playerPosition.x - court.x
+      targetX = playerPosition.x - MathUtils.clamp(fromNet, -4.6, 4.6)
+    }
     // Aim lower while talking so that the dialogue box does not cover them.
     // The same for treasures and fainting on a phone on its side, where the message fills half the screen.
     const showing = phase === 'opening' || phase === 'banner' || phase === 'fainted'

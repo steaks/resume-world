@@ -188,6 +188,7 @@ export function Rally() {
     const playing = match.side !== 0
     if (playing !== c.playing) {
       c.playing = playing
+      useGame.setState({ inMatch: playing })
       c.time = 0
       c.from.copy(ball.current!.position)
     }
@@ -202,41 +203,27 @@ export function Rally() {
       <group ref={ball}>
         <Ball color="#d9f23c" r={0.13} />
       </group>
-      <Target />
+      <SwingHint />
       <Score />
       <Invitation />
     </>
   )
 }
 
-/** Marks where the ball will come down to the player. The outer ring closes in on the moment to swing. */
-function Target() {
-  const root = useRef<Group>(null)
-  const closing = useRef<Mesh>(null)
+/** Tells a player who has never hit the ball when to swing, above where it comes down. */
+function SwingHint() {
   const hint = useRef<Sprite>(null)
   const touch = useGame((s) => s.touch)
   useFrame(() => {
     const { side, state, time, seconds, to, learned } = match
     const p = time / seconds
-    root.current!.visible = side !== 0 && state === 'incoming' && p < 1.15
-    root.current!.position.set(to.x, 0.12, to.z)
-    closing.current!.scale.setScalar(1 + 2.2 * Math.max(0, 1 - p))
-    hint.current!.visible = !learned && p > 0.6
+    hint.current!.visible = side !== 0 && state === 'incoming' && !learned && p > 0.6 && p < 1.15
+    hint.current!.position.set(to.x, 2.72, to.z)
   })
   return (
-    <group ref={root} visible={false}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[0.5, 28]} />
-        <meshBasicMaterial color="#ffd23f" transparent opacity={0.55} depthWrite={false} />
-      </mesh>
-      <mesh ref={closing} rotation-x={-Math.PI / 2} position-y={0.01}>
-        <ringGeometry args={[0.5, 0.58, 32]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.9} depthWrite={false} />
-      </mesh>
-      <sprite ref={hint} position-y={2.6} scale={[6.4, 1, 1]} renderOrder={10}>
-        <spriteMaterial map={labelTexture(touch ? 'Swing!' : 'Press F!')} transparent depthTest={false} />
-      </sprite>
-    </group>
+    <sprite ref={hint} visible={false} scale={[6.4, 1, 1]} renderOrder={10}>
+      <spriteMaterial map={labelTexture(touch ? 'Swing!' : 'Press F!')} transparent depthTest={false} />
+    </sprite>
   )
 }
 

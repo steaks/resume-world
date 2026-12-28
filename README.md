@@ -12,11 +12,9 @@ In a hurry? The game has a "Just show me the resume" button.
 | Arrows or W A S D | Walk                           |
 | Shift             | Run                            |
 | F                 | Attack                         |
-| E or Enter        | Open a chest, talk or continue |
 | M                 | Map                            |
 | T                 | Treasures                      |
-| N                 | Toggle sound                   |
-| Esc               | Close                          |
+| U                 | Toggle sound                   |
 | ?                 | Help                           |
 
 On a phone or tablet, there is a thumbstick on the left to walk, or to run by pushing it further, and a button on the

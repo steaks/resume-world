@@ -1,4 +1,4 @@
-import { useGame, type Phase } from '../store'
+import { offeredGame, useGame, type Phase } from '../store'
 
 const held = new Set<string>()
 /** The on-screen thumbstick. Its length is 1 at full walking speed. */
@@ -57,13 +57,20 @@ export function listenForInput() {
     held.add(e.code)
     if (MOVES.includes(e.code)) setTouch(false)
     if (e.repeat) return
+    const asked = offeredGame(useGame.getState())
     if (phase === 'title' && MOVES.includes(e.code)) start()
-    else if (e.code === 'KeyE' || e.code === 'Enter') interact()
+    // Questions are answered with Y or N, by what they type, because they are not in the same place on every keyboard.
+    else if (asked && e.key.toLowerCase() === 'y') interact()
+    else if (asked && e.key.toLowerCase() === 'n') close()
+    // Not E, so that pressing it to get through a conversation does not start a game.
+    else if (e.code === 'KeyE' || e.code === 'Enter') {
+      if (!asked) interact()
+    }
     else if (e.code === 'KeyM') toggleMap()
     else if (e.code === 'KeyT') toggleTreasures()
     // By what it types, because this key is not in the same place on every keyboard.
     else if (e.key === '?') toggleControls()
-    else if (e.code === 'KeyN') toggleSound()
+    else if (e.code === 'KeyU') toggleSound()
     else if (e.code === 'Escape') close()
     else if (e.code === 'KeyF' && phase === 'playing') queueSwing()
   }

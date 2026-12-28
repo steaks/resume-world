@@ -67,6 +67,8 @@ interface GameState {
   ducklingsWanted: boolean
   ducklingsHome: number
   wonMatch: boolean
+  /** Whether the player is in a tennis match. Rally.tsx keeps this in step with `match`. */
+  inMatch: boolean
   /** Where the player has been sent for a game, if anywhere. */
   away: Place | null
   foundKeys: boolean
@@ -138,6 +140,12 @@ function savedSound() {
   }
 }
 
+/** The game being offered, once a conversation reaches its yes or no question. */
+export function offeredGame({ talk }: Pick<GameState, 'talk'>) {
+  if (!talk || talk.index < talk.lines.length - 1) return undefined
+  return npcs.find((n) => n.id === talk.npcId)?.game
+}
+
 export const useGame = create<GameState>((set, get) => {
   const showToast = (toast: string) => {
     set({ toast })
@@ -168,6 +176,7 @@ export const useGame = create<GameState>((set, get) => {
     ducklingsWanted: false,
     ducklingsHome: 0,
     wonMatch: false,
+    inMatch: false,
     away: null,
     foundKeys: false,
     foundHat: false,
@@ -266,7 +275,6 @@ export const useGame = create<GameState>((set, get) => {
         land(get().startedOn)
         set({ phase: 'playing', hearts: get().maxHearts })
       } else if (phase === 'banner') set({ phase: 'panel' })
-      else if (['panel', 'finale', 'map', 'treasures', 'controls'].includes(phase)) get().close()
       else if (phase === 'talking' && talk) {
         if (talk.index === talk.lines.length - 1) {
           // Set when it is the opponent asking for another match. Closing forgets it.
