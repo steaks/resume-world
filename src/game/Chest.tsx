@@ -4,6 +4,7 @@ import { BackSide, FrontSide, MathUtils, type Group, type Mesh } from 'three'
 import { islandById } from '../data/islands'
 import type { Landmark } from '../data/landmarks'
 import { useGame } from '../store'
+import { BANK, pondDistance } from './flock'
 import { groundHeight, playerPosition } from './world'
 import { toon } from './toon'
 
@@ -22,7 +23,8 @@ export function Chest({ landmark }: { landmark: Landmark }) {
 
   useFrame(({ clock }, dt) => {
     const { nearby, setNearby } = useGame.getState()
-    const near = Math.hypot(playerPosition.x - x, playerPosition.z - z) < REACH
+    // On the bank behind the pond's chest, the mother duck comes first.
+    const near = Math.hypot(playerPosition.x - x, playerPosition.z - z) < REACH && !(landmark.id === 'codeducky' && pondDistance() < BANK)
     if (near) setNearby(landmark.id)
     else if (nearby === landmark.id) setNearby(null)
 

@@ -4,6 +4,7 @@ import { bugs } from '../data/bugs'
 import { islands } from '../data/islands'
 import { landmarks } from '../data/landmarks'
 import { npcs } from '../data/npcs'
+import { ducklings } from '../game/flock'
 import { CHESTS_PER_HEART, useGame } from '../store'
 import { Controls } from './Controls'
 import { Dialog } from './Dialog'
@@ -20,6 +21,9 @@ export function HUD() {
   const talk = useGame((s) => s.talk)
   const collected = useGame((s) => s.collected)
   const squashed = useGame((s) => s.squashed.length)
+  const nearbyDuckling = useGame((s) => s.nearbyDuckling)
+  const ducklingsWanted = useGame((s) => s.ducklingsWanted)
+  const ducklingsHome = useGame((s) => s.ducklingsHome)
   const touch = useGame((s) => s.touch)
   const hearts = useGame((s) => s.hearts)
   const maxHearts = useGame((s) => s.maxHearts)
@@ -70,12 +74,17 @@ export function HUD() {
         </div>
       </nav>
 
-      {phase === 'playing' && nearby && (
+      {phase === 'playing' && nearbyDuckling !== null && (
+        <Prompt>
+          <kbd>E</kbd> Pick up
+        </Prompt>
+      )}
+      {phase === 'playing' && nearbyDuckling === null && nearby && (
         <Prompt>
           <kbd>E</kbd> {collected.includes(nearby) ? 'Read again' : 'Open chest'}
         </Prompt>
       )}
-      {phase === 'playing' && !nearby && speaker && (
+      {phase === 'playing' && nearbyDuckling === null && !nearby && speaker && (
         <Prompt>
           <kbd>E</kbd> Talk to {speaker.name.split(',')[0]}
         </Prompt>
@@ -89,7 +98,7 @@ export function HUD() {
           </button>
         </div>
       )}
-      {phase === 'playing' && !touch && <KeyLessons hidden={!!(nearby || nearbyNpc)} />}
+      {phase === 'playing' && !touch && <KeyLessons hidden={!!(nearby || nearbyNpc || nearbyDuckling !== null)} />}
       {/* Hidden, not removed, by dialogs: putting it back would announce the island again. */}
       {area && (
         <p key={area} className="area" role="status" style={{ visibility: phase === 'playing' ? undefined : 'hidden' }}>
@@ -130,6 +139,7 @@ export function HUD() {
             <li className="chest">Unopened chest</li>
             <li className="done">Opened</li>
             <li className="bug">Bug</li>
+            {ducklingsWanted && ducklingsHome < ducklings.length && <li className="duckling">Lost duckling</li>}
           </ul>
         </Dialog>
       )}

@@ -3,6 +3,7 @@ import { bugs } from '../data/bugs'
 import { islands } from '../data/islands'
 import { landmarks } from '../data/landmarks'
 import { combat } from '../game/combat'
+import { ducklings } from '../game/flock'
 import {
   BRIDGE_HALF_WIDTH,
   bridges,
@@ -132,7 +133,7 @@ export function IslandMap({ full = false }: { full?: boolean }) {
         paint()
         ctx.restore()
       }
-      const { squashed, collected } = useGame.getState()
+      const { squashed, collected, ducklingsWanted } = useGame.getState()
       for (const l of landmarks) {
         const opened = collected.includes(l.id)
         mark(...l.position, () => {
@@ -155,6 +156,17 @@ export function IslandMap({ full = false }: { full?: boolean }) {
           ctx.fillStyle = '#e0392b'
           ctx.strokeStyle = '#ffffff'
           ctx.lineWidth = 1.2
+          ctx.arc(0, 0, 3.4, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        })
+      }
+      for (const { x, z, mode } of ducklings) {
+        if (!ducklingsWanted || mode !== 'lost') continue
+        mark(x, z, () => {
+          ctx.fillStyle = '#ffd23f'
+          ctx.strokeStyle = '#6b4226'
+          ctx.lineWidth = 1.5
           ctx.arc(0, 0, 3.4, 0, Math.PI * 2)
           ctx.fill()
           ctx.stroke()

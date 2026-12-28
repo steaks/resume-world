@@ -9,6 +9,10 @@ interface TalkContext {
   z: number
   /** Whether they are playing with their thumbs. */
   touch: boolean
+  /** Where each duckling is that is still lost. */
+  lostDucklings: { x: number; z: number }[]
+  /** Whether they have won a tennis match. */
+  wonMatch: boolean
 }
 
 export interface Npc {
@@ -70,6 +74,19 @@ function guideLines({ collected, x, z, touch }: TalkContext) {
     `The grass is full of bugs. ${touch ? 'Tap the sword' : 'Press F'} to attack and squash them.`,
     'They bite! Chests refill your hearts, and bugs leave you alone near chests and people.',
     `${touch ? 'Tap the map to see it all' : 'Press M to see the map'}, or come back any time you need directions.`,
+  ]
+}
+
+/** What the mother duck says. Talking to her starts the search. */
+function motherLines({ x, z, lostDucklings: lost }: TalkContext) {
+  if (lost.length === 0) return ['All three, home safe. Thank you!', "I'm never taking my eyes off them again. Wait, one, two..."]
+  const near = lost.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b))
+  const hint = `I can hear cheeping. Try ${direction(near.x - x, near.z - z)}.`
+  if (lost.length < 3) return [lost.length === 1 ? 'Just one more to find!' : 'Two more to find!', hint]
+  return [
+    'Quack! Three of my ducklings have wandered off.',
+    'Could you find them and carry them back to me? One at a time, they wriggle.',
+    hint,
   ]
 }
 
@@ -146,9 +163,32 @@ export const npcs: Npc[] = [
     wander: 0.8,
     look: { kind: 'villager', shirt: '#ffffff', hair: '#5b3620', skin: '#f6c79b', hat: '#35b6e6' },
     lines: [
-      'Those two have been at it all day. Neither one will let the other win.',
+      'Those two have been at it all day.',
       'I asked if I could play the winner. That was in March.',
     ],
+  },
+  // These two never leave the court. See Rally.tsx. Whoever is asked gives up their place in the match.
+  {
+    id: 'deuce',
+    name: 'Deuce, tennis player',
+    home: onIsland('career', -17.4, -9.65),
+    wander: 0,
+    look: { kind: 'villager', shirt: '#ffffff', hair: '#26190f', skin: '#8f5a3a' },
+    lines: ({ wonMatch }) =>
+      wonMatch
+        ? ["You won? I've never won!", 'Go on, take my spot again. I want to see their face.']
+        : ["Can't talk. Mid-rally. My arm is about to fall off.", 'Take my spot? Swing when the rings meet.'],
+  },
+  {
+    id: 'addie',
+    name: 'Addie, tennis player',
+    home: onIsland('career', -8.6, -7.55),
+    wander: 0,
+    look: { kind: 'villager', shirt: '#ffd23f', hair: '#d9722a', skin: '#f6c79b' },
+    lines: ({ wonMatch }) =>
+      wonMatch
+        ? ['You won, so technically I won.', 'Want to defend our title? Take my spot.']
+        : ['Fresh legs! I think I left the oven on.', 'Take my spot? Swing when the rings meet.'],
   },
   {
     id: 'cliff',
@@ -205,34 +245,12 @@ export const npcs: Npc[] = [
     lines: ['One more game, then bed.', "That didn't count, can't end on a loss..."],
   },
   {
-    id: 'bill',
-    name: 'Bill',
-    home: onIsland('opensource', -4, 15.4),
-    wander: 1.2,
+    // Swims laps of the pond. See MotherDuck in Ducklings.tsx.
+    id: 'mother',
+    name: 'Mother Duck',
+    home: onIsland('opensource', 0, 8.5),
+    wander: 0,
     look: { kind: 'duck' },
-    lines: [
-      'Quack.',
-      'Sorry. Force of habit. Explain your bug to me, one line at a time.',
-      '...See? You found it yourself.',
-    ],
-  },
-  {
-    id: 'drake',
-    name: 'Drake',
-    home: onIsland('opensource', 4, 15.4),
-    wander: 1.2,
-    look: { kind: 'duck' },
-    lines: ['Quack quack. (Have you tried clearing the cache?)'],
-  },
-  {
-    id: 'puddles',
-    name: 'Puddles',
-    home: onIsland('opensource', 0, 2.6),
-    wander: 1.2,
-    look: { kind: 'duck' },
-    lines: [
-      'The big one in the pond? We call that one Senior Duck.',
-      'Never leaves the pond. Only does laps. Great at code review.',
-    ],
+    lines: motherLines,
   },
 ]

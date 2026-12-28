@@ -269,7 +269,12 @@ export function groundHeight(x: number, z: number) {
   return lerp(-2, 0.9, smoothstep(d, -4, 4)) + hills
 }
 
+/** The middle of the net on the tennis court. */
+const [freelanceX, freelanceZ] = landmarks.find((l) => l.id === 'freelance')!.position
+export const court = { x: freelanceX, z: freelanceZ + 0.4 }
+
 const safeZones = [
+  { ...court, r: 5.5 },
   ...landings.map(({ player: [x, z] }) => ({ x, z, r: 5 })),
   ...landmarks.map((l) => ({ x: l.chest[0], z: l.chest[1], r: 4 })),
   ...npcs.map((n) => ({ x: n.home[0], z: n.home[1], r: n.wander + 2.6 })),
@@ -397,9 +402,6 @@ const solids: Record<string, Collider[]> = {
   freelance: [
     { x: 0, z: 0.4, halfW: 0.12, halfD: 2.2 },
     { x: 0, z: -2.7, halfW: 1.2, halfD: 0.3 },
-    // The players, and as far as they run.
-    { x: -4.4, z: -0.65, halfW: 0.35, halfD: 1.15 },
-    { x: 4.4, z: 1.45, halfW: 0.35, halfD: 1.15 },
   ],
   codeducky: [{ x: 0, z: 0, r: 3.2 }],
   stackoverflow: [
@@ -413,7 +415,16 @@ const solids: Record<string, Collider[]> = {
   league: [{ x: 0, z: 0, r: 2.1 }],
 }
 
+/** The tennis players. Rally.tsx moves these when one makes room for the player. */
+export const courtPlayers = [-1, 1].map((side) => ({
+  x: court.x + side * 4.4,
+  z: court.z + side * 1.05,
+  halfW: 0.35,
+  halfD: 1.15,
+}))
+
 const colliders: Collider[] = [
+  ...courtPlayers,
   ...trees.map((t) => ({ x: t.x, z: t.z, r: 0.4 * t.scale })),
   ...rocks.map((t) => ({ x: t.x, z: t.z, r: 0.6 * t.scale })),
   ...guideposts.map((s) => ({ x: s.x, z: s.z, r: 0.25 })),

@@ -5,15 +5,19 @@ import type { Island } from '../data/islands'
 import { npcs, type Npc } from '../data/npcs'
 import { useGame } from '../store'
 import { dampAngle } from './angles'
-import { Duck, Villager } from './characters'
+import { Villager } from './characters'
 import { floorHeight, nearestIsland, npcPositions, playerPosition, resolveObstacles } from './world'
 
 const REACH = 1.9
 const NOTICE = 3.2
 const STROLL_SPEED = 0.9
 
+/** Drawn by Ducklings.tsx and Rally.tsx. */
+const elsewhere = ['mother', 'deuce', 'addie']
+
 export function Npcs({ island }: { island: Island }) {
-  return npcs.filter((n) => nearestIsland(...n.home) === island).map((npc) => <Character key={npc.id} npc={npc} />)
+  const here = npcs.filter((n) => !elsewhere.includes(n.id) && nearestIsland(...n.home) === island)
+  return here.map((npc) => <Character key={npc.id} npc={npc} />)
 }
 
 function Character({ npc }: { npc: Npc }) {
@@ -23,7 +27,6 @@ function Character({ npc }: { npc: Npc }) {
   const met = useGame((s) => s.met.includes(npc.id))
   const position = npcPositions.get(npc.id)!
   const mind = useRef({ goal: new Vector3(npc.home[0], 0, npc.home[1]), rest: 0, stride: 0, heading: 0 })
-  const isDuck = npc.look.kind === 'duck'
 
   useFrame(({ clock }, frameDt) => {
     if (!root.current || !model.current) return
@@ -76,49 +79,49 @@ function Character({ npc }: { npc: Npc }) {
       : walking
         ? Math.abs(Math.sin(m.stride)) * 0.05
         : 0
-    if (isDuck) model.current.rotation.z = swing * 0.3
-    else {
-      const pose = (name: string, angle: number) => {
-        const part = model.current!.getObjectByName(name)
-        if (part) part.rotation.x = MathUtils.damp(part.rotation.x, angle, 12, dt)
-      }
-      pose('leg0', swing)
-      pose('leg1', -swing)
-      pose('arm0', -swing)
-      pose('arm1', speaking ? -1.1 + Math.sin(t * 6) * 0.35 : swing)
+    const pose = (name: string, angle: number) => {
+      const part = model.current!.getObjectByName(name)
+      if (part) part.rotation.x = MathUtils.damp(part.rotation.x, angle, 12, dt)
     }
-    if (bubble.current) bubble.current.position.y = (isDuck ? 1.45 : 2.25) + Math.sin(t * 2.5) * 0.06
+    pose('leg0', swing)
+    pose('leg1', -swing)
+    pose('arm0', -swing)
+    pose('arm1', speaking ? -1.1 + Math.sin(t * 6) * 0.35 : swing)
+    if (bubble.current) bubble.current.position.y = 2.25 + Math.sin(t * 2.5) * 0.06
   })
 
   return (
     <group ref={root}>
       <group ref={model}>
-        {npc.look.kind === 'duck' ? (
-          <group scale={0.45}>
-            <Duck />
-          </group>
-        ) : (
-          <Villager look={npc.look} />
-        )}
+        {npc.look.kind !== 'duck' && <Villager look={npc.look} />}
       </group>
       {!met && (
         <group ref={bubble}>
-          <mesh scale={[1.35, 0.9, 0.5]}>
-            <sphereGeometry args={[0.24, 16, 12]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-          <mesh position={[-0.1, -0.24, 0]} rotation-z={Math.PI - 0.3}>
-            <coneGeometry args={[0.07, 0.18, 8]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-          {[-0.13, 0, 0.13].map((x) => (
-            <mesh key={x} position={[x, 0.02, 0.12]}>
-              <sphereGeometry args={[0.036, 8, 8]} />
-              <meshBasicMaterial color="#3a2415" />
-            </mesh>
-          ))}
+          <Bubble />
         </group>
       )}
     </group>
+  )
+}
+
+/** A speech bubble, over anyone the player has not spoken to. */
+export function Bubble() {
+  return (
+    <>
+      <mesh scale={[1.35, 0.9, 0.5]}>
+        <sphereGeometry args={[0.24, 16, 12]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+      <mesh position={[-0.1, -0.24, 0]} rotation-z={Math.PI - 0.3}>
+        <coneGeometry args={[0.07, 0.18, 8]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+      {[-0.13, 0, 0.13].map((x) => (
+        <mesh key={x} position={[x, 0.02, 0.12]}>
+          <sphereGeometry args={[0.036, 8, 8]} />
+          <meshBasicMaterial color="#3a2415" />
+        </mesh>
+      ))}
+    </>
   )
 }
