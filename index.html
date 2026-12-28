@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Explore Steven Wexler's resume as a tiny island-hopping adventure." />
     <title>Steven Wexler: Resume World</title>
+    <link rel="canonical" href="https://resumeworld.stevenwexler.me/" />
+    <meta name="theme-color" content="#65c5e7" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- The card shown when the site is shared. Addresses here have to be complete. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Resume World" />
+    <meta property="og:url" content="https://resumeworld.stevenwexler.me/" />
+    <meta property="og:title" content="Steven Wexler: Resume World" />
+    <meta property="og:description" content="Explore Steven Wexler's resume as a tiny island-hopping adventure." />
+    <meta property="og:image" content="https://resumeworld.stevenwexler.me/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Three small islands joined by bridges, under the words Steven Wexler, Resume World" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <!-- The colour of the sea on the title screen, so that nothing flashes while the rest loads. -->
     <style>
       html {
@@ -21,6 +40,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main class="title">
+        <h1>Steven Wexler</h1>
+        <p>Hands-on engineer building AI products. Founder of Krunkite and author of Leo Query.</p>
+        <p>This resume is a small 3D adventure game, which needs JavaScript. You can also find me here:</p>
+        <p>
+          <a href="https://stevenwexler.me/">Website</a> |
+          <a href="https://www.linkedin.com/in/steven-wexler-5668762a/">LinkedIn</a> |
+          <a href="https://github.com/steaks">GitHub</a>
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
