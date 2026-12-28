@@ -100,8 +100,10 @@ export function leaveMatch() {
 function watchPlayer() {
   const x = playerPosition.x - court.x
   const z = playerPosition.z - court.z
-  if (match.state === 'waiting') {
-    if (Math.abs(z) < 2.1 && Math.abs(x) < 4.6 && Math.sign(x) === match.side) enter('serve')
+  if (match.state === 'waiting' || match.state === 'over') {
+    const ready = Math.abs(z) < 2.1 && Math.abs(x) < 4.6 && Math.sign(x) === match.side
+    if (match.state === 'waiting' && ready) enter('serve')
+    // Running a little way off after the last ball is not leaving.
     else if (Math.abs(z) > 7 || Math.abs(x) > 9) match.side = 0
   } else if (Math.abs(z) > 3.2 || Math.abs(x) > 6 || Math.sign(x) !== match.side) match.side = 0
 }

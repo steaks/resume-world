@@ -305,8 +305,8 @@ function FollowCamera() {
     const fit = onTitle ? Math.max(1, 1.65 / aspect) : upright
     // The first picture is already framed, rather than drifting into place.
     const z = (zoom.current ??= { height: height * fit, distance: distance * fit })
-    // Take the long flight down from the title slowly.
-    const landing = z.distance > 20 * upright
+    // Take the long flight down from the title slowly. The wall is seen from as far away, but needs a quick camera.
+    const landing = !away && z.distance > 20 * upright
     view.highUp = onTitle || landing
     const pace = landing ? 1.7 : 3
     z.height = MathUtils.damp(z.height, height * fit, pace, dt)

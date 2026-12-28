@@ -104,7 +104,8 @@ export function arrive(player: Vector3) {
 export function driveOn(dt: number) {
   for (const v of vehicles) {
     v.x += v.way * v.speed * dt
-    if (Math.abs(v.x) > ROAD_END) v.x -= v.way * ROAD_END * 2
+    // Only past the end it is driving towards. Some start a little beyond the other one.
+    if (v.x * v.way > ROAD_END) v.x -= v.way * ROAD_END * 2
   }
 }
 
