@@ -16,6 +16,8 @@ import {
   playerPosition as position,
   resolveCollisions,
 } from './world'
+import { Racket } from './Rally'
+import { match } from './tennis'
 import { toon } from './toon'
 import { HeldItem } from './items'
 import { Box, Post } from './shapes'
@@ -47,6 +49,7 @@ export function Player() {
   const scarf = useRef<Group>(null)
   const item = useRef<Group>(null)
   const sword = useRef<Group>(null)
+  const racket = useRef<Group>(null)
   const slash = useRef<Mesh>(null)
   const motion = useRef({
     swing: Infinity,
@@ -94,6 +97,7 @@ export function Player() {
       const npc = npcPositions.get(talk.npcId)!
       m.heading = dampAngle(m.heading, Math.atan2(npc.x - position.x, npc.z - position.z), 10, dt)
     } else if (axis.x || axis.z) m.heading = dampAngle(m.heading, Math.atan2(axis.x, axis.z), 14, dt)
+    else if (match.side) m.heading = dampAngle(m.heading, -match.side * (Math.PI / 2), 10, dt)
 
     m.swing += dt
     if (takeSwing() && m.swing > SWING_SECONDS + SWING_COOLDOWN) {
@@ -136,7 +140,9 @@ export function Player() {
     body.current.rotation.y = swinging ? MathUtils.lerp(-1.3, 1.3, sweep) : 0
     if (swinging) rightArm.current!.rotation.x = -Math.PI / 2
     sword.current!.rotation.x = swinging ? 0 : -1.8
-    sword.current!.visible = m.lift < 0.1
+    sword.current!.visible = m.lift < 0.1 && !match.side
+    racket.current!.visible = match.side !== 0
+    racket.current!.rotation.x = sword.current!.rotation.x
     slash.current!.visible = swinging
     ;(slash.current!.material as MeshBasicMaterial).opacity = 0.75 * (1 - sweep)
 
@@ -187,6 +193,13 @@ export function Player() {
             <mesh material={toon('#f6c79b')} position-y={-0.34}>
               <sphereGeometry args={[0.085, 10, 8]} />
             </mesh>
+            {ref === rightArm && (
+              <group ref={racket} position-y={-0.36} visible={false}>
+                <group position-y={0.36} scale={1.3}>
+                  <Racket />
+                </group>
+              </group>
+            )}
             {ref === rightArm && (
               <group ref={sword} position-y={-0.36}>
                 <Post color="#6b4226" r={0.035} h={0.2} />

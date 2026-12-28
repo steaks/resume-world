@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import type { Landmark } from '../data/landmarks'
 import { Krunkite } from './Krunkite'
-import { Duck, LionHead } from './characters'
+import { LionHead } from './characters'
+import { MotherDuck } from './Ducklings'
 import { Rally } from './Rally'
 import { Ball, Box, Dome, Post, Ring } from './shapes'
 import { Sign } from './Sign'
@@ -279,13 +280,6 @@ function Freelance() {
 
 /** A pond where a very large rubber duck does laps. */
 function CodeDucky() {
-  const duck = useRef<Group>(null)
-  useFrame(({ clock }) => {
-    if (!duck.current) return
-    const a = clock.elapsedTime * 0.35
-    duck.current.position.set(Math.cos(a) * 1.3, 0.12 + Math.sin(a * 6) * 0.04, Math.sin(a) * 1.3)
-    duck.current.rotation.y = -a
-  })
   return (
     <group>
       <Post color="#3fb4d8" at={[0, 0.02, 0]} r={3} h={0.12} sides={28} />
@@ -301,9 +295,7 @@ function CodeDucky() {
           />
         )
       })}
-      <group ref={duck}>
-        <Duck />
-      </group>
+      <MotherDuck />
       <group position={[0, 0, -3.1]}>
         {[-1.5, 1.5].map((x) => (
           <Post key={x} color="#6b4226" at={[x, 1.4, 0]} r={0.1} h={2.8} />

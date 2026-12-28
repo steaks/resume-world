@@ -3,6 +3,8 @@ import { bugs } from './data/bugs'
 import { islands } from './data/islands'
 import { landmarks } from './data/landmarks'
 import { npcs } from './data/npcs'
+import { ducklings, grab } from './game/flock'
+import { joinMatch } from './game/tennis'
 import { land, playerPosition } from './game/world'
 
 /**
@@ -55,6 +57,12 @@ interface GameState {
   hurtBy: string | null
   /** Bugs squashed so far. */
   squashed: string[]
+  /** Whether their mother has asked for help finding them. */
+  ducklingsWanted: boolean
+  ducklingsHome: number
+  wonMatch: boolean
+  /** Lost duckling in reach. */
+  nearbyDuckling: number | null
   /** A short message at the bottom of the screen. */
   toast: string | null
   /** Name of the island the player is on. */
@@ -67,7 +75,11 @@ interface GameState {
   start: (island?: string) => void
   setNearby: (id: string | null) => void
   setNearbyNpc: (id: string | null) => void
+  setNearbyDuckling: (i: number | null) => void
   squash: (bugId: string) => void
+  /** Says how many ducklings are back in the pond. */
+  ducklingHome: (count: number) => void
+  winMatch: () => void
   hurt: (hearts: number, by: string) => void
   heal: (hearts: number) => void
   /** The one "action" button: does whatever makes sense in the current phase. */
@@ -133,6 +145,10 @@ export const useGame = create<GameState>((set, get) => {
     maxHearts: STARTING_HEARTS,
     hurtBy: null,
     squashed: [],
+    ducklingsWanted: false,
+    ducklingsHome: 0,
+    wonMatch: false,
+    nearbyDuckling: null,
     toast: null,
     area: null,
     startedOn: islands[0].id,
@@ -152,6 +168,10 @@ export const useGame = create<GameState>((set, get) => {
       if (get().nearbyNpc !== id) set({ nearbyNpc: id })
     },
 
+    setNearbyDuckling: (i) => {
+      if (get().nearbyDuckling !== i) set({ nearbyDuckling: i })
+    },
+
     hurt: (amount, by) => {
       if (get().phase !== 'playing') return
       const hearts = Math.max(0, get().hearts - amount)
@@ -169,8 +189,20 @@ export const useGame = create<GameState>((set, get) => {
       }
     },
 
+    ducklingHome: (count) => {
+      set({ ducklingsHome: count })
+      if (count < ducklings.length) return
+      get().heal(get().maxHearts)
+      showToast('Every duckling is home!')
+    },
+
+    winMatch: () => {
+      set({ wonMatch: true })
+      showToast('Game, set, match!')
+    },
+
     interact: () => {
-      const { phase, nearby, nearbyNpc, talk, met, collected } = get()
+      const { phase, nearby, nearbyNpc, nearbyDuckling, talk, met, collected } = get()
       if (phase === 'title') get().start()
       else if (phase === 'fainted') {
         land(get().startedOn)
@@ -178,8 +210,15 @@ export const useGame = create<GameState>((set, get) => {
       } else if (phase === 'banner') set({ phase: 'panel' })
       else if (['panel', 'finale', 'map', 'treasures', 'controls'].includes(phase)) get().close()
       else if (phase === 'talking' && talk) {
-        if (talk.index === talk.lines.length - 1) get().close()
+        if (talk.index === talk.lines.length - 1) {
+          get().close()
+          if (talk.npcId === 'deuce') joinMatch(-1)
+          if (talk.npcId === 'addie') joinMatch(1)
+        }
         else set({ talk: { ...talk, index: talk.index + 1 } })
+      } else if (phase === 'playing' && nearbyDuckling !== null) {
+        grab(nearbyDuckling)
+        set({ nearbyDuckling: null })
       } else if (phase === 'playing' && nearby) {
         if (collected.includes(nearby)) return get().openPanel(nearby)
         // Chests restore all hearts, and some add one.
@@ -197,11 +236,14 @@ export const useGame = create<GameState>((set, get) => {
       } else if (phase === 'playing' && nearbyNpc) {
         const npc = npcs.find((n) => n.id === nearbyNpc)!
         const { x, z } = playerPosition
-        const lines = typeof npc.lines === 'function' ? npc.lines({ collected, x, z, touch: get().touch }) : npc.lines
+        const lostDucklings = ducklings.filter((d) => d.mode === 'lost')
+        const context = { collected, x, z, touch: get().touch, lostDucklings, wonMatch: get().wonMatch }
+        const lines = typeof npc.lines === 'function' ? npc.lines(context) : npc.lines
         set({
           phase: 'talking',
           talk: { npcId: npc.id, lines, index: 0 },
           met: met.includes(npc.id) ? met : [...met, npc.id],
+          ducklingsWanted: get().ducklingsWanted || npc.id === 'mother',
         })
       }
     },

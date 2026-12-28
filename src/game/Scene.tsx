@@ -7,6 +7,8 @@ import { useGame, type Phase } from '../store'
 import { Bugs } from './Bugs'
 import { Building } from './buildings'
 import { Chest } from './Chest'
+import { Confetti } from './Confetti'
+import { Ducklings } from './Ducklings'
 import { Land, Sea } from './Island'
 import { Npcs } from './Npcs'
 import { Thumbnails } from './Thumbnails'
@@ -15,7 +17,8 @@ import { Puddles } from './Spills'
 import { Box, Post } from './shapes'
 import { Sign } from './Sign'
 import { IslandName, IslandPicker, Lift } from './Title'
-import { boards, groundHeight, inland, nearestIsland, npcPositions, playerPosition, signposts } from './world'
+import { match } from './tennis'
+import { boards, court, groundHeight, inland, nearestIsland, npcPositions, playerPosition, signposts } from './world'
 import { toon } from './toon'
 import { view } from './view'
 
@@ -58,10 +61,12 @@ export function Scene() {
           ))}
           <Npcs island={island} />
           <Bugs island={island} />
+          {island.id === 'opensource' && <Ducklings />}
           <IslandName island={island} />
         </Lift>
       ))}
       <Puddles />
+      <Confetti />
       <IslandPicker />
       <AreaWatcher />
       <Thumbnails />
@@ -291,7 +296,8 @@ function FollowCamera() {
     const f = focus
     // Frame both people in a conversation.
     const partner = talk ? npcPositions.get(talk.npcId)! : playerPosition
-    const targetX = (playerPosition.x + partner.x) / 2
+    // In a tennis match, keep the other side of the court in view.
+    const targetX = (playerPosition.x + (match.side ? court.x : partner.x)) / 2
     // Aim lower while talking so that the dialogue box does not cover them.
     // The same for treasures and fainting on a phone on its side, where the message fills half the screen.
     const showing = phase === 'opening' || phase === 'banner' || phase === 'fainted'

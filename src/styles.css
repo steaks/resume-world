@@ -295,6 +295,7 @@ kbd {
 .legend .you::before { background: #1c56c4; border-color: #fff; border-radius: 50% 50% 0 50%; }
 .legend .chest::before { background: var(--gold); border-radius: 0; transform: rotate(45deg) scale(0.9); }
 .legend .bug::before { background: #e0392b; border-color: #fff; }
+.legend .duckling::before { background: #ffd23f; }
 
 /* Treasures */
 .panel.treasures { width: min(820px, 100%); }

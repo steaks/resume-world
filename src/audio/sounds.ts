@@ -90,6 +90,29 @@ const sounds = {
   lunge: (m, out, at, size) =>
     hiss(m, out, { at, seconds: 0.35, level: 0.26 * size, from: 400, to: 1800, q: 1.5, attack: 0.08 }),
 
+  // Games. The pitch of a hit and a peep rises with `size`.
+  pock: (m, out, at, size) => {
+    tone(m, out, { at, from: 420 + size * 420, to: 240 + size * 240, seconds: 0.09, level: 0.34, type: 'triangle' })
+    hiss(m, out, { at, seconds: 0.03, level: 0.2, from: 1700 })
+  },
+  peep: (m, out, at, size) => {
+    const from = 900 + size * 900
+    tone(m, out, { at, from, to: from * 1.3, seconds: 0.09, level: 0.16, type: 'triangle' })
+    tone(m, out, { at: at + 0.11, from: from * 1.25, to: from * 1.6, seconds: 0.12, level: 0.16, type: 'triangle' })
+  },
+  cheep: (m, out, at, size) => {
+    for (const t of [0, 0.14])
+      tone(m, out, { at: at + t, from: 1500 * vary(0.1), to: 2000, seconds: 0.08, level: 0.13 * size, type: 'triangle' })
+  },
+  splash: (m, out, at, size) => {
+    hiss(m, out, { at, seconds: 0.3, level: 0.3 * size, from: 900, to: 2600, q: 0.7 })
+    tone(m, out, { at, from: 260, to: 620, seconds: 0.14, level: 0.18 * size })
+  },
+  cheer: (m, out, at) => {
+    run(m, out, at, 'G4 C5 E5 G5 E5 G5 C6', 0.09, 0.35, 0.18, 'square')
+    run(m, out, at, 'E4 G4 C5 E5 C5 E5 G5', 0.09, 0.35, 0.1)
+  },
+
   // Finding things
   heart: (m, out, at) => run(m, out, at, 'E5 A5', 0.08, 0.25, 0.2),
   chest: (m, out, at) => {
