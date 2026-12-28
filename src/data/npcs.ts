@@ -13,6 +13,12 @@ interface TalkContext {
   lostDucklings: { x: number; z: number }[]
   /** Whether they have won a tennis match. */
   wonMatch: boolean
+  /** Whether they have fetched the keys from across the highway. */
+  foundKeys: boolean
+  /** Whether they have fetched the hat from the top of the wall. */
+  foundHat: boolean
+  /** Seconds taken by their fastest climb. */
+  bestClimb: number | null
 }
 
 export interface Npc {
@@ -22,6 +28,8 @@ export interface Npc {
   /** How far they stroll from home. 0 stands still. */
   wander: number
   look: { kind: 'villager' | 'lion'; shirt: string; hair: string; skin: string; hat?: string } | { kind: 'duck' }
+  /** A game they offer after their last line. The player can say no. */
+  game?: 'tennis' | 'highway' | 'wall'
   /** One entry per press of the action button. */
   lines: string[] | ((context: TalkContext) => string[])
 }
@@ -121,9 +129,13 @@ export const npcs: Npc[] = [
     id: 'miles',
     name: 'Miles, driver',
     home: onIsland('career', 15.8, 12.6),
+    game: 'highway',
     wander: 0.6,
     look: { kind: 'villager', shirt: '#2b9c5e', hair: '#d8c48a', skin: '#f6c79b', hat: '#e05a47' },
-    lines: ["I've been driving all day and I haven't moved an inch.", "Best gas mileage I've ever had."],
+    lines: ({ foundKeys }) =>
+      foundKeys
+        ? ['My keys! Thank you!', "Oh no. I've lost them again. Same place. Can you get them?"]
+        : ["I've been driving all day and I haven't moved an inch.", 'I think I left my keys across the highway. Can you get them?'],
   },
   {
     id: 'half',
@@ -172,34 +184,38 @@ export const npcs: Npc[] = [
     id: 'deuce',
     name: 'Deuce, tennis player',
     home: onIsland('career', -17.4, -9.65),
+    game: 'tennis',
     wander: 0,
     look: { kind: 'villager', shirt: '#ffffff', hair: '#26190f', skin: '#8f5a3a' },
     lines: ({ wonMatch }) =>
       wonMatch
-        ? ["You won? I've never won!", 'Go on, take my spot again. I want to see their face.']
-        : ["Can't talk. Mid-rally. My arm is about to fall off.", 'Take my spot? Swing when the rings meet.'],
+        ? ["You won? I've never won!", 'I want to see their face again. Take my spot?']
+        : ["Can't talk. Mid-rally. My arm is about to fall off.", 'Just swing when the rings meet. Take my spot?'],
   },
   {
     id: 'addie',
     name: 'Addie, tennis player',
     home: onIsland('career', -8.6, -7.55),
+    game: 'tennis',
     wander: 0,
     look: { kind: 'villager', shirt: '#ffd23f', hair: '#d9722a', skin: '#f6c79b' },
     lines: ({ wonMatch }) =>
       wonMatch
-        ? ['You won, so technically I won.', 'Want to defend our title? Take my spot.']
-        : ['Fresh legs! I think I left the oven on.', 'Take my spot? Swing when the rings meet.'],
+        ? ['You won, so technically I won.', 'Want to defend our title?']
+        : ['Fresh legs! I think I left the oven on.', 'Just swing when the rings meet. Take my spot?'],
   },
   {
     id: 'cliff',
     name: 'Cliff, climber',
     home: onIsland('education', -9.9, 11.4),
+    // Bareheaded until the hat is back. See Npcs.tsx.
+    game: 'wall',
     wander: 0,
     look: { kind: 'villager', shirt: '#ff9d3b', hair: '#26190f', skin: '#c98d5f', hat: '#e05a47' },
-    lines: [
-      "I've almost made it to the top. I've been saying that since Tuesday.",
-      "I'm not stuck. I'm enjoying the view of this one rock.",
-    ],
+    lines: ({ foundHat, bestClimb }) =>
+      foundHat
+        ? [`My hat! You made that look easy. ${bestClimb?.toFixed(1)} seconds!`, 'Want to try to beat that?']
+        : ['My hat blew to the top of the wall. Can you get it?'],
   },
   {
     id: 'flash',

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { queueSwing, setStick } from '../game/input'
+import { useGame } from '../store'
 import { useLesson } from './useLesson'
 
 /** How far the ball travels, in pixels. */
@@ -12,7 +13,10 @@ const SLOWEST = 0.4
 
 /** A thumbstick for the left thumb, and a button to attack for the right. */
 export function TouchControls() {
-  const lesson = useLesson()
+  // Climbing has its own lesson, and only needs the stick.
+  const climbing = useGame((s) => s.away === 'wall')
+  const taught = useLesson()
+  const lesson = climbing ? null : taught
   const layer = useRef<HTMLDivElement>(null)
   const stick = useRef<HTMLDivElement>(null)
   const ball = useRef<HTMLElement>(null)
@@ -107,6 +111,7 @@ export function TouchControls() {
       {/* Acts on press: a second finger never produces a click. */}
 
       <button
+        style={{ display: climbing ? 'none' : undefined }}
         className={lesson === 'attack' ? 'attack teach' : 'attack'}
         aria-label="Attack"
         onPointerDown={(e) => {

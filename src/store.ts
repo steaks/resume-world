@@ -4,8 +4,10 @@ import { islands } from './data/islands'
 import { landmarks } from './data/landmarks'
 import { npcs } from './data/npcs'
 import { ducklings, grab } from './game/flock'
-import { joinMatch } from './game/tennis'
-import { land, playerPosition } from './game/world'
+import { joinMatch, leaveMatch, match } from './game/tennis'
+import { startClimb } from './game/climb'
+import { arrive } from './game/road'
+import { land, npcPositions, playerPosition } from './game/world'
 
 /**
  * title -> playing -> opening (chest animation) -> banner ("You got...") -> panel -> playing.
@@ -14,6 +16,7 @@ import { land, playerPosition } from './game/world'
 export type Phase =
   | 'title'
   | 'playing'
+  | 'travelling'
   | 'fainted'
   | 'map'
   | 'treasures'
@@ -23,6 +26,9 @@ export type Phase =
   | 'banner'
   | 'panel'
   | 'finale'
+
+/** Set apart from the islands. */
+type Place = 'highway' | 'wall'
 
 interface GameState {
   phase: Phase
@@ -61,6 +67,12 @@ interface GameState {
   ducklingsWanted: boolean
   ducklingsHome: number
   wonMatch: boolean
+  /** Where the player has been sent for a game, if anywhere. */
+  away: Place | null
+  foundKeys: boolean
+  foundHat: boolean
+  /** Fastest climb, in seconds. */
+  bestClimb: number | null
   /** Lost duckling in reach. */
   nearbyDuckling: number | null
   /** A short message at the bottom of the screen. */
@@ -80,6 +92,12 @@ interface GameState {
   /** Says how many ducklings are back in the pond. */
   ducklingHome: (count: number) => void
   winMatch: () => void
+  /** The opponent asks whether to play on, after a win or a loss. */
+  offerRematch: () => void
+  /** Goes to a place, or back to whoever sent the player there. */
+  travel: (to: Place | null) => void
+  grabHat: (seconds: number) => void
+  grabKeys: () => void
   hurt: (hearts: number, by: string) => void
   heal: (hearts: number) => void
   /** The one "action" button: does whatever makes sense in the current phase. */
@@ -95,6 +113,8 @@ interface GameState {
 }
 
 const CHEST_ANIMATION_MS = 1700
+/** The screen closes to a circle, then opens again somewhere else. Matches .iris in styles.css. */
+const TRAVEL_MS = 1100
 const STARTING_HEARTS = 5
 /** Every this many chests adds a heart. */
 export const CHESTS_PER_HEART = 4
@@ -148,6 +168,10 @@ export const useGame = create<GameState>((set, get) => {
     ducklingsWanted: false,
     ducklingsHome: 0,
     wonMatch: false,
+    away: null,
+    foundKeys: false,
+    foundHat: false,
+    bestClimb: null,
     nearbyDuckling: null,
     toast: null,
     area: null,
@@ -201,6 +225,40 @@ export const useGame = create<GameState>((set, get) => {
       showToast('Game, set, match!')
     },
 
+    offerRematch: () => {
+      const question = match.won ? 'Do you want to play again?' : 'Do you want a rematch?'
+      set({ phase: 'talking', talk: { npcId: match.side < 0 ? 'addie' : 'deuce', lines: [question], index: 0 } })
+    },
+
+    travel: (to) => {
+      const { phase, away } = get()
+      if (phase !== 'playing') return
+      set({ phase: 'travelling' })
+      setTimeout(() => {
+        if (to === 'highway') arrive(playerPosition)
+        else if (to === 'wall') startClimb(playerPosition)
+        else {
+          const sender = npcPositions.get(away === 'wall' ? 'cliff' : 'miles')!
+          playerPosition.set(sender.x - 1.4, 0, sender.z + 0.6)
+        }
+        set({ away: to })
+      }, TRAVEL_MS / 2)
+      setTimeout(() => set({ phase: 'playing' }), TRAVEL_MS)
+    },
+
+    grabKeys: () => {
+      set({ foundKeys: true })
+      showToast('You got the keys!')
+    },
+
+    grabHat: (seconds) => {
+      const { foundHat, bestClimb } = get()
+      const best = bestClimb === null || seconds < bestClimb
+      const time = `${seconds.toFixed(1)} seconds`
+      showToast(!foundHat ? 'You got the hat!' : best ? `${time}. A new best!` : `${time}. So close!`)
+      set({ foundHat: true, bestClimb: best ? seconds : bestClimb })
+    },
+
     interact: () => {
       const { phase, nearby, nearbyNpc, nearbyDuckling, talk, met, collected } = get()
       if (phase === 'title') get().start()
@@ -211,9 +269,12 @@ export const useGame = create<GameState>((set, get) => {
       else if (['panel', 'finale', 'map', 'treasures', 'controls'].includes(phase)) get().close()
       else if (phase === 'talking' && talk) {
         if (talk.index === talk.lines.length - 1) {
+          // Set when it is the opponent asking for another match. Closing forgets it.
+          const { side } = match
           get().close()
-          if (talk.npcId === 'deuce') joinMatch(-1)
-          if (talk.npcId === 'addie') joinMatch(1)
+          const game = npcs.find((n) => n.id === talk.npcId)!.game
+          if (game === 'tennis') joinMatch(side || (talk.npcId === 'deuce' ? -1 : 1))
+          if (game === 'highway' || game === 'wall') get().travel(game)
         }
         else set({ talk: { ...talk, index: talk.index + 1 } })
       } else if (phase === 'playing' && nearbyDuckling !== null) {
@@ -237,7 +298,7 @@ export const useGame = create<GameState>((set, get) => {
         const npc = npcs.find((n) => n.id === nearbyNpc)!
         const { x, z } = playerPosition
         const lostDucklings = ducklings.filter((d) => d.mode === 'lost')
-        const context = { collected, x, z, touch: get().touch, lostDucklings, wonMatch: get().wonMatch }
+        const context = { collected, x, z, touch: get().touch, lostDucklings, wonMatch: get().wonMatch, foundKeys: get().foundKeys, foundHat: get().foundHat, bestClimb: get().bestClimb }
         const lines = typeof npc.lines === 'function' ? npc.lines(context) : npc.lines
         set({
           phase: 'talking',
@@ -260,8 +321,8 @@ export const useGame = create<GameState>((set, get) => {
     },
 
     toggleMap: () => {
-      const { phase } = get()
-      if (phase === 'playing') set({ phase: 'map' })
+      const { phase, away } = get()
+      if (phase === 'playing' && !away) set({ phase: 'map' })
       else if (phase === 'map') set({ phase: 'playing' })
     },
 
@@ -289,7 +350,12 @@ export const useGame = create<GameState>((set, get) => {
 
     close: () => {
       const { phase, active, firstRead, collected, finaleSeen } = get()
-      if (phase === 'talking') set({ phase: 'playing', talk: null })
+      if (phase === 'playing' && get().away) return get().travel(null)
+      if (phase === 'talking') {
+        // They were asked for another match, and said no.
+        if (match.state === 'over') leaveMatch()
+        set({ phase: 'playing', talk: null })
+      }
       if (phase === 'map' || phase === 'treasures' || phase === 'controls') set({ phase: 'playing' })
       if (phase === 'finale') set({ phase: 'playing' })
       if (phase !== 'panel') return

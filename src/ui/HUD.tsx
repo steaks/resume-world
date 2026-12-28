@@ -14,6 +14,13 @@ import { IslandMap } from './IslandMap'
 import { ResumePage } from './ResumePage'
 import { TouchControls } from './TouchControls'
 
+/** How to answer someone who offers a game. */
+const answers = {
+  tennis: { yes: 'Yes', no: 'No' },
+  highway: { yes: 'Play', no: 'Not now' },
+  wall: { yes: 'Yes', no: 'No' },
+}
+
 export function HUD() {
   const phase = useGame((s) => s.phase)
   const nearby = useGame((s) => s.nearby)
@@ -37,7 +44,13 @@ export function HUD() {
   const active = landmarks.find((l) => l.id === activeId)
   const interact = useGame((s) => s.interact)
 
+  const away = useGame((s) => s.away)
+  const close = useGame((s) => s.close)
+
   const speaker = npcs.find((n) => n.id === (talk?.npcId ?? nearbyNpc))
+
+  const lastLine = talk?.index === (talk?.lines.length ?? 0) - 1
+  const offering = lastLine && speaker?.game
 
   if (phase === 'title') return <Title />
 
@@ -93,12 +106,19 @@ export function HUD() {
         <div className="banner talk" role="status">
           <h2>{speaker.name}</h2>
           <p>{talk.lines[talk.index]}</p>
-          <button onClick={interact}>
-            {talk.index < talk.lines.length - 1 ? 'Next' : 'Bye'} <kbd>E</kbd>
-          </button>
+          <div className="replies">
+            {offering && (
+              <button className="no" onClick={close}>
+                {answers[offering].no} <kbd>Esc</kbd>
+              </button>
+            )}
+            <button onClick={interact}>
+              {offering ? answers[offering].yes : lastLine ? 'Bye' : 'Next'} <kbd>E</kbd>
+            </button>
+          </div>
         </div>
       )}
-      {phase === 'playing' && !touch && <KeyLessons hidden={!!(nearby || nearbyNpc || nearbyDuckling !== null)} />}
+      {phase === 'playing' && !touch && <KeyLessons hidden={!!(nearby || nearbyNpc || nearbyDuckling !== null || away === 'wall')} />}
       {/* Hidden, not removed, by dialogs: putting it back would announce the island again. */}
       {area && (
         <p key={area} className="area" role="status" style={{ visibility: phase === 'playing' ? undefined : 'hidden' }}>
@@ -121,7 +141,13 @@ export function HUD() {
         </div>
       )}
       {phase === 'panel' && <Panel id={activeId} />}
-      {phase === 'playing' && (
+      {phase === 'travelling' && <div className="iris" />}
+      {phase === 'playing' && away && (
+        <button className="leave" onClick={close}>
+          <kbd>Esc</kbd> Leave
+        </button>
+      )}
+      {phase === 'playing' && !away && (
         <button className="minimap" onClick={toggleMap} aria-label="Open the map">
           <IslandMap />
           <span>

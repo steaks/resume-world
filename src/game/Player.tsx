@@ -4,6 +4,7 @@ import { MathUtils, type Group, type Mesh, type MeshBasicMaterial } from 'three'
 import { play } from '../audio'
 import { useGame } from '../store'
 import { dampAngle } from './angles'
+import { climber, onWall } from './climb'
 import { combat, HURT_SECONDS } from './combat'
 import { isRunning, moveAxis, takeSwing } from './input'
 import { inPuddle } from './puddles'
@@ -17,6 +18,7 @@ import {
   resolveCollisions,
 } from './world'
 import { Racket } from './Rally'
+import { onHighway, trip } from './road'
 import { match } from './tennis'
 import { toon } from './toon'
 import { HeldItem } from './items'
@@ -35,6 +37,7 @@ const { damp } = MathUtils
 /** What the ground here sounds like underfoot. */
 function footing() {
   const { x, y, z } = position
+  if (onHighway(z)) return 'path'
   if (y > groundHeight(x, z) + 0.02) return 'wood'
   return pathDistance(x, z) < PATH_HALF_WIDTH ? 'path' : 'grass'
 }
@@ -68,7 +71,11 @@ export function Player() {
     const m = motion.current
     const { phase, talk, hurt, hasRun, hasAttacked } = useGame.getState()
 
-    const axis = phase === 'playing' ? moveAxis() : { x: 0, z: 0 }
+    // Nobody can steer while a car is sending them through the air.
+    const flying = onHighway(position.z) && trip.bonk !== null
+    // On the wall, climb.ts does the moving.
+    const climbing = onWall(position.z)
+    const axis = phase === 'playing' && !flying && !climbing ? moveAxis() : { x: 0, z: 0 }
     if (!hasRun && isRunning() && (axis.x || axis.z)) useGame.setState({ hasRun: true })
     const stuck = inPuddle(position.x, position.z)
     const top = (isRunning() ? RUN_SPEED : WALK_SPEED) * (stuck ? PUDDLE_DRAG : 1)
@@ -92,6 +99,7 @@ export function Player() {
     position.y = floorHeight(position.x, position.z)
 
     const showing = phase === 'opening' || phase === 'banner'
+    if (climbing) m.heading = climber.found ? 0 : Math.PI
     if (showing) m.heading = dampAngle(m.heading, 0, 8, dt)
     else if (talk) {
       const npc = npcPositions.get(talk.npcId)!
@@ -100,7 +108,7 @@ export function Player() {
     else if (match.side) m.heading = dampAngle(m.heading, -match.side * (Math.PI / 2), 10, dt)
 
     m.swing += dt
-    if (takeSwing() && m.swing > SWING_SECONDS + SWING_COOLDOWN) {
+    if (takeSwing() && !climbing && m.swing > SWING_SECONDS + SWING_COOLDOWN) {
       m.swing = 0
       combat.swing++
       play('swing')
@@ -119,6 +127,10 @@ export function Player() {
     m.fall = phase === 'fainted' ? damp(m.fall, 1, 6, dt) : 0
     root.current.rotation.x = (-Math.PI / 2) * m.fall
     root.current.position.y += 0.25 * m.fall
+    if (flying) {
+      root.current.position.y += trip.lift
+      root.current.rotation.x = -trip.bonk! * 14
+    }
 
     // Animation: everything is driven by ground speed.
     const speed = Math.hypot(m.vx, m.vz)
@@ -135,12 +147,23 @@ export function Player() {
     leftArm.current!.rotation.x = -swing
     m.lift = damp(m.lift, showing ? 1 : 0, 7, dt)
     rightArm.current!.rotation.x = MathUtils.lerp(swing, -Math.PI, m.lift)
+    if (climbing && climber.mode !== 'standing') {
+      // One hand up and then the other, or both waving on the way down.
+      const falling = climber.mode === 'slipping' || climber.mode === 'falling'
+      const wave = Math.sin(clock.elapsedTime * 22) * 0.5
+      leftArm.current!.rotation.x = -Math.PI + (falling ? wave : climber.hand ? 0.1 : 0.55)
+      rightArm.current!.rotation.x = -Math.PI + (falling ? -wave : climber.hand ? 0.55 : 0.1)
+      leftLeg.current!.rotation.x = falling ? wave : climber.hand ? -0.7 : -0.1
+      rightLeg.current!.rotation.x = falling ? -wave : climber.hand ? -0.1 : -0.7
+      if (falling) root.current.rotation.z = Math.sin(clock.elapsedTime * 9) * 0.35
+      else root.current.rotation.z = 0
+    } else root.current.rotation.z = 0
     // A swing holds the arm straight out and sweeps the whole body round.
     const sweep = m.swing / SWING_SECONDS
     body.current.rotation.y = swinging ? MathUtils.lerp(-1.3, 1.3, sweep) : 0
     if (swinging) rightArm.current!.rotation.x = -Math.PI / 2
     sword.current!.rotation.x = swinging ? 0 : -1.8
-    sword.current!.visible = m.lift < 0.1 && !match.side
+    sword.current!.visible = m.lift < 0.1 && !match.side && !climbing
     racket.current!.visible = match.side !== 0
     racket.current!.rotation.x = sword.current!.rotation.x
     slash.current!.visible = swinging

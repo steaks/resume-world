@@ -5,8 +5,9 @@ import type { Landmark } from '../data/landmarks'
 import { Krunkite } from './Krunkite'
 import { LionHead } from './characters'
 import { MotherDuck } from './Ducklings'
+import { Nexus } from './Nexus'
 import { Rally } from './Rally'
-import { Ball, Box, Dome, Post, Ring } from './shapes'
+import { Ball, Box, Dome, Post, Ring, Stone } from './shapes'
 import { Sign } from './Sign'
 import { toon } from './toon'
 import { groundHeight } from './world'
@@ -346,38 +347,49 @@ function StackOverflow() {
   )
 }
 
-/** A giant camera that catches errors in the act. */
+/** A giant browser window. Every few seconds the page it shows throws an error. */
 function Exceptions() {
-  const flash = useRef<Group>(null)
+  const error = useRef<Group>(null)
   useFrame(({ clock }) => {
-    if (flash.current) flash.current.visible = clock.elapsedTime % 4 < 0.12
+    // Pops up quickly, stays a while, and is gone again before the next one.
+    const t = clock.elapsedTime % 5
+    const size = t < 3.8 ? Math.min(1, t / 0.18) + 0.12 * Math.sin(Math.min(1, t / 0.36) * Math.PI) : 1 - (t - 3.8) / 0.15
+    error.current!.visible = size > 0
+    error.current!.scale.setScalar(Math.max(0.001, size))
   })
   return (
     <group>
-      <Box color="#3b4552" at={[0, 1.7, 0]} size={[4.8, 3.2, 2.2]} />
-      {/* Slightly taller than the body, so the two tops do not flicker through each other. */}
-      <Box color="#d9dee4" at={[0, 3.1, 0]} size={[4.86, 0.52, 2.26]} />
-      <Box color="#55606e" at={[0, 3.65, 0]} size={[1.7, 0.7, 1.5]} />
-      <Post color="#e05a47" at={[-1.7, 3.45, 0]} r={0.35} h={0.3} />
-      <Post color="#8d99a6" at={[0, 1.55, 1.2]} rotate={[Math.PI / 2, 0, 0]} r={1.15} h={0.5} sides={28} />
-      <Post color="#26303c" at={[0, 1.55, 1.45]} rotate={[Math.PI / 2, 0, 0]} r={0.95} h={0.1} sides={28} />
-      <Post color="#35b6e6" at={[0, 1.55, 1.5]} rotate={[Math.PI / 2, 0, 0]} r={0.7} h={0.06} sides={28} />
-      <Ball color="#dff6ff" at={[-0.25, 1.8, 1.5]} r={0.16} />
-      <Box color="#fff4d6" at={[1.75, 2.35, 1.12]} size={[0.8, 0.5, 0.08]} />
-      <group ref={flash} position={[1.75, 2.35, 1.3]}>
-        <mesh>
-          <sphereGeometry args={[0.7, 16, 12]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
-        </mesh>
+      <Box color="#55606e" at={[0, 0.15, 0]} size={[3.4, 0.3, 1.6]} />
+      <Box color="#3b4552" at={[0, 2.3, 0]} size={[5, 4, 0.7]} />
+      {/* The bar along the top, with its three buttons, a tab and the address. */}
+      <Box color="#d9dee4" at={[0, 3.72, 0.02]} size={[5.06, 1.24, 0.8]} />
+      {['#ff5f57', '#ffbd2e', '#28c840'].map((color, i) => (
+        <Ball key={color} color={color} r={0.13} at={[-2.2 + i * 0.36, 4.08, 0.42]} scale={[1, 1, 0.5]} />
+      ))}
+      <Box color="#ffffff" at={[-0.2, 4.08, 0.4]} size={[1.7, 0.36, 0.1]} />
+      <Box color="#e05a47" at={[-0.86, 4.08, 0.46]} size={[0.16, 0.16, 0.04]} />
+      <Box color="#b4bcc6" at={[-0.1, 4.08, 0.46]} size={[1.05, 0.09, 0.03]} />
+      <group position={[0, 3.46, 0.44]}>
+        <Sign text="EXCEPTIONS.JS" width={4.6} height={0.5} />
       </group>
-      <group position={[0, 3.06, 1.16]}>
-        <Sign text="EXCEPTIONS.JS" width={3.4} height={0.46} />
-      </group>
-      {/* Warning triangle on top. */}
-      <group position={[0, 4.75, 0]}>
-        <Post color="#ffd23f" rotate={[Math.PI / 2, Math.PI, 0]} r={0.8} h={0.2} sides={3} />
-        <Box color="#26190f" at={[0, 0.12, 0.12]} size={[0.13, 0.5, 0.04]} />
-        <Box color="#26190f" at={[0, -0.25, 0.12]} size={[0.13, 0.13, 0.04]} />
+      {/* The page: a heading, a picture and some lines of text. */}
+      <Box color="#ffffff" at={[0, 1.76, 0.34]} size={[4.7, 2.66, 0.1]} />
+      <Box color="#35b6e6" at={[0, 2.75, 0.4]} size={[4.3, 0.36, 0.06]} />
+      <Box color="#a9dff2" at={[-1.35, 1.65, 0.4]} size={[1.6, 1.4, 0.06]} />
+      {[1.9, 2.3, 1.6, 2.1].map((length, i) => (
+        <Box key={i} color="#c3cad2" at={[-0.25 + length / 2, 2.22 - i * 0.38, 0.4]} size={[length, 0.15, 0.06]} />
+      ))}
+      <group ref={error} position={[0, 1.7, 0.62]}>
+        <Box color="#e0392b" size={[3.1, 1.75, 0.2]} />
+        <Box color="#fff1ee" at={[0, -0.12, 0.06]} size={[2.9, 1.3, 0.2]} />
+        <group position={[-0.85, -0.2, 0.2]}>
+          <Post color="#ffd23f" rotate={[Math.PI / 2, Math.PI, 0]} r={0.55} h={0.12} sides={3} />
+          <Box color="#26190f" at={[0, 0.1, 0.07]} size={[0.1, 0.36, 0.04]} />
+          <Box color="#26190f" at={[0, -0.18, 0.07]} size={[0.1, 0.1, 0.04]} />
+        </group>
+        {[1.3, 1.5, 0.9].map((length, i) => (
+          <Box key={i} color="#e0392b" at={[-0.2 + length / 2, 0.2 - i * 0.32, 0.18]} size={[length, 0.14, 0.04]} />
+        ))}
       </group>
     </group>
   )
@@ -420,22 +432,35 @@ function Contributor() {
   )
 }
 
-/** An indoor climbing wall, dotted with holds. */
+/** How far out the climbing wall comes at this spot, on its two leaning slabs and between them. */
+function climbingFront(x: number, y: number) {
+  if (x < -0.25 && y > 0.6) return -0.15 + (y - 2.4) * 0.12 - (x + 1.2) * 0.1
+  if (x > 0.4 && y < 2.9) return -0.15 - (y - 1.5) * 0.1 + (x - 1.3) * 0.1
+  return -0.4
+}
+
+/** An indoor climbing wall, dotted with stone holds. */
 function Climbing() {
-  const holds = ['#f0593e', '#ffd23f', '#35b6e6', '#7fcf5c', '#ff7f9f']
+  const stones = ['#f0e6d8', '#cfc6bb', '#e3d3bd', '#b9b3ae']
   return (
     <group>
       <Box color="#a58d78" at={[0, 2.1, -1]} size={[4.6, 4.2, 1.2]} />
       <Box color="#937b67" at={[-1.2, 2.4, -0.4]} rotate={[0.12, 0.1, 0]} size={[1.9, 3.6, 0.5]} />
       <Box color="#b59d88" at={[1.3, 1.5, -0.4]} rotate={[-0.1, -0.1, 0]} size={[1.8, 2.8, 0.5]} />
-      {range(16).map((i) => (
-        <Ball
-          key={i}
-          color={holds[i % holds.length]}
-          r={0.14}
-          at={[-1.8 + ((i * 1.37) % 3.7), 0.5 + ((i * 0.225) % 3.4), i % 2 ? -0.08 : -0.02]}
-        />
-      ))}
+      {range(16).map((i) => {
+        const x = -1.8 + ((i * 1.37) % 3.7)
+        const y = 0.5 + ((i * 0.225) % 3.4)
+        const wide = 0.2 + (i % 3) * 0.035
+        return (
+          <Stone
+            key={i}
+            color={stones[i % stones.length]}
+            at={[x, y, climbingFront(x, y) + 0.05]}
+            size={[wide, wide * 0.68, 0.17]}
+            turn={i}
+          />
+        )
+      })}
       <group position={[0, 4.5, -0.6]}>
         <Sign text="AGGRESSIVELY MEDIOCRE" width={4} height={0.5} />
       </group>
@@ -481,43 +506,6 @@ function Cards() {
   )
 }
 
-/** A giant emerald turning above a stone tower base. */
-function League() {
-  const gem = useRef<Group>(null)
-  useFrame(({ clock }, dt) => {
-    if (!gem.current) return
-    gem.current.rotation.y += dt * 0.7
-    gem.current.position.y = 3.2 + Math.sin(clock.elapsedTime * 1.4) * 0.12
-  })
-  return (
-    <group>
-      <Post color="#7c8794" at={[0, 0.3, 0]} r={2.1} h={0.6} sides={8} />
-      <Post color="#96a1ad" at={[0, 0.9, 0]} r={1.6} top={1.2} h={0.7} sides={8} />
-      {range(4).map((i) => {
-        const a = (i / 4) * Math.PI * 2 + Math.PI / 4
-        return (
-          <Post
-            key={i}
-            color="#66717e"
-            at={[Math.cos(a) * 1.5, 1.2, Math.sin(a) * 1.5]}
-            r={0.26}
-            top={0.04}
-            h={1.7}
-            sides={5}
-          />
-        )
-      })}
-      <group ref={gem}>
-        <Post color="#1fbf75" at={[0, 0.55, 0]} r={1.05} top={0.6} h={0.5} sides={6} />
-        <Post color="#17a563" at={[0, -0.5, 0]} r={0} top={1.05} h={1.6} sides={6} />
-      </group>
-      <group position={[0, 0.42, 2.2]}>
-        <Sign text="LEAGUE OF LEGENDS" width={3.6} height={0.56} />
-      </group>
-    </group>
-  )
-}
-
 const buildings: Record<string, ComponentType> = {
   krunkite: Krunkite,
   datasembly: Datasembly,
@@ -532,7 +520,7 @@ const buildings: Record<string, ComponentType> = {
   codeducky: CodeDucky,
   climbing: Climbing,
   cards: Cards,
-  league: League,
+  league: Nexus,
 }
 
 export function Building({ landmark }: { landmark: Landmark }) {

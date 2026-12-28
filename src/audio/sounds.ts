@@ -108,6 +108,11 @@ const sounds = {
     hiss(m, out, { at, seconds: 0.3, level: 0.3 * size, from: 900, to: 2600, q: 0.7 })
     tone(m, out, { at, from: 260, to: 620, seconds: 0.14, level: 0.18 * size })
   },
+  honk: (m, out, at) => {
+    for (const from of [392, 494]) tone(m, out, { at, from, seconds: 0.32, level: 0.12, type: 'square' })
+  },
+  whoosh: (m, out, at) =>
+    hiss(m, out, { at, seconds: 0.9, level: 0.24, from: 300, to: 2400, q: 1.2, attack: 0.35 }),
   cheer: (m, out, at) => {
     run(m, out, at, 'G4 C5 E5 G5 E5 G5 C6', 0.09, 0.35, 0.18, 'square')
     run(m, out, at, 'E4 G4 C5 E5 C5 E5 G5', 0.09, 0.35, 0.1)

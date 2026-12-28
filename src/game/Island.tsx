@@ -18,6 +18,7 @@ import {
   tufts,
   type Prop,
 } from './world'
+import { useGame } from '../store'
 import { seeThroughToon } from './seeThrough'
 import { toon, toonRamp } from './toon'
 
@@ -197,6 +198,7 @@ const f = (n: number) => n.toFixed(3)
 // shore() must match inlandOf() in world.ts so that the foam hugs the shoreline.
 const waterFragment = /* glsl */ `
   uniform float time;
+  uniform float surf;
   varying vec2 vPos;
   float shore(vec2 p, vec2 centre, float radius, float twist) {
     vec2 q = p - centre;
@@ -211,7 +213,7 @@ const waterFragment = /* glsl */ `
     return best;
   }
   void main() {
-    float d = -inland(vPos);
+    float d = mix(99.0, -inland(vPos), surf);
     float wobble = 0.25 * sin(vPos.x * 1.3 + time) + 0.25 * sin(vPos.y * 1.7 - time * 0.8);
     vec3 color = mix(vec3(0.36, 0.84, 0.86), vec3(0.13, 0.56, 0.80), smoothstep(-1.0, 9.0, d));
     float reach = 0.35 * sin(time * 0.9);
@@ -225,11 +227,14 @@ const waterFragment = /* glsl */ `
 `
 
 function Water() {
-  const uniforms = useMemo(() => ({ time: { value: 0 } }), [])
+  const uniforms = useMemo(() => ({ time: { value: 0 }, surf: { value: 1 } }), [])
   const geometry = useMemo(() => new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), [])
   const material = useRef<THREE.ShaderMaterial>(null)
   useFrame((_, dt) => {
-    if (material.current) material.current.uniforms.time.value += dt
+    if (!material.current) return
+    material.current.uniforms.time.value += dt
+    // From the highway or the wall, the shallows around the islands would show on the horizon.
+    material.current.uniforms.surf.value = useGame.getState().away ? 0 : 1
   })
   return (
     <mesh geometry={geometry}>
